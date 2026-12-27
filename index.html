@@ -683,7 +683,7 @@ function weekCount(){
   S.contacts.forEach(function(c){c.log.forEach(function(l){if(l.k==='follow'&&l.d>=w)n++})});
   return n;
 }
-var APPV=562,_nvShown=false;
+var APPV=563,_nvShown=false;
 function checkNewVersion(){
   if(_nvShown||!window.fetch)return;
   try{fetch(location.href,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -1272,14 +1272,55 @@ function openTrack(id){
     shrinkImg(fl,function(d){photo=d;$('#tr_p').innerHTML=d?'<img src="'+d+'" style="width:100%;border-radius:10px;margin-bottom:8px" alt="">':'<p class="hint">Das Foto konnte nicht gelesen werden.</p>'})});
   $('#tr_s').addEventListener('click',function(){l.track=$('#tr_n').value.trim();l.trackPhoto=photo;try{save()}catch(e){}closeSheet();render();toast('Gespeichert')});
 }
+/* Bestellung: neu bestellen oder aus dem eigenen Bestand (geht dann automatisch ab) */
+function srcNew(o){return {src:(o&&o.src)||'neu',p:((o&&o.st)||[]).map(function(x){return {sid:x.sid,n:x.n,s:x.s}}),old:((o&&o.st)||[]).slice(),auto:null,asum:null,q:''}}
+function srcHtml(idp){return '<div class="field" id="'+idp+'_src"></div>'}
+function srcMax(st,sid){var x=(S.stock||[]).filter(function(y){return y.id===sid})[0],o=st.old.filter(function(y){return y.sid===sid})[0];return (x?Math.max(0,+x.qty||0):0)+(o?o.n:0)}
+function srcTxt(st){return st.p.map(function(x){return (x.n>1?x.n+'× ':'')+x.s.name+(x.s.size?' '+x.s.size:'')}).join(', ')}
+function srcSum(st){var s=0;st.p.forEach(function(x){s+=x.n*(+x.s.kprice||0)});return s?String(Math.round(s*100)/100).replace('.',','):''}
+function srcMount(idp,st,wid){
+  var box=document.getElementById(idp+'_src');if(!box)return;
+  if(st.auto===null){st.auto=srcTxt(st);st.asum=srcSum(st)}
+  function sync(){var w=document.getElementById(wid),m=document.getElementById(idp+'_sum'),nt=srcTxt(st),ns=srcSum(st);
+    if(w){var v=w.value;if(!v.trim()||v.trim()===st.auto)w.value=nt;else if(st.auto&&v.indexOf(st.auto)>=0)w.value=v.replace(st.auto,function(){return nt}).replace(/^[\s,]+|[\s,]+$/g,'');else if(nt)w.value=v.trim()+', '+nt}
+    if(m&&(!m.value.trim()||m.value.trim()===st.asum))m.value=ns;st.auto=nt;st.asum=ns}
+  function rows(){var q=stNorm(st.q).trim().split(/\s+/).filter(Boolean),l=(S.stock||[]).slice();
+    st.old.forEach(function(o){if(!l.some(function(x){return x.id===o.sid}))l.push(Object.assign({},o.s,{id:o.sid,qty:0}))});
+    l=l.filter(function(x){return srcMax(st,x.id)>0}).sort(function(a,b){return String(a.name).localeCompare(String(b.name))});
+    var all=l.length;l=l.filter(function(x){var h=stNorm([x.name,x.size,x.note,x.art,x.cat].join(' '));return q.every(function(k){return h.indexOf(k)>=0})});
+    if(!all)return '<p class="hint" style="margin:8px 0 0">In deinem Bestand ist gerade nichts. Trage das Produkt zuerst unter „Bestand“ ein.</p>';
+    if(!l.length)return '<p class="hint" style="margin:8px 0 0">Nicht im Bestand gefunden.</p>';
+    return l.map(function(x){var p=st.p.filter(function(y){return y.sid===x.id})[0],mx=srcMax(st,x.id),n=p?p.n:0;
+      return '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;margin:6px 0 0;border-radius:10px;border:1.5px solid '+(n?'#2E7D32':'var(--line)')+';background:'+(n?'rgba(46,125,50,.10)':'#fff')+'"><button type="button" data-sp="+" data-i="'+esc(x.id)+'" style="flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;font-weight:400;min-height:38px"><b style="font-size:15px">'+esc(x.name)+'</b><small style="display:block;color:var(--muted)">'+esc([x.size,x.kprice?eur(x.kprice):'','noch '+(mx-n)+' da'].filter(Boolean).join(' · '))+'</small></button>'+
+        (n?'<button type="button" class="btn small" data-sp="-" data-i="'+esc(x.id)+'" aria-label="Eins weniger" style="min-width:38px">−</button><b style="min-width:18px;text-align:center">'+n+'</b>':'')+'<button type="button" class="btn small" data-sp="+" data-i="'+esc(x.id)+'" aria-label="Eins mehr" style="min-width:38px"'+(n>=mx?' disabled':'')+'>+</button></div>'}).join('')}
+  function draw(){box.innerHTML='<span>Woher kommt die Ware?</span><div class="chips" style="margin:0"><button type="button" class="chip'+(st.src!=='lager'?' on':'')+'" data-sr="neu">🛒 Neu bestellen</button><button type="button" class="chip'+(st.src==='lager'?' on':'')+'" data-sr="lager">🏠 Aus meinem Bestand</button></div>'+
+    (st.src==='lager'?'<p class="hint" style="margin:8px 0">Antippen, was weggeht. Beim Speichern geht es automatisch aus deinem Bestand.</p><input type="search" data-sq autocomplete="off" placeholder="Name oder Nummer suchen" value="'+esc(st.q)+'"><div data-sl style="max-height:290px;overflow:auto">'+rows()+'</div>':'');
+    var q=box.querySelector('[data-sq]');if(q)q.addEventListener('input',function(){st.q=q.value;box.querySelector('[data-sl]').innerHTML=rows()})}
+  box.addEventListener('click',function(e){var r=e.target.closest('[data-sr]'),b=e.target.closest('[data-sp]');
+    if(r){if(r.dataset.sr!==st.src){st.src=r.dataset.sr;if(st.src!=='lager'){st.p=[];sync()}draw()}return}
+    if(!b||b.disabled)return;var id=b.dataset.i,p=st.p.filter(function(y){return y.sid===id})[0];
+    if(b.dataset.sp==='+'){if((p?p.n:0)>=srcMax(st,id)){toast('Mehr hast du davon nicht im Bestand');return}
+      if(p)p.n++;else{var x=(S.stock||[]).filter(function(y){return y.id===id})[0]||(st.old.filter(function(y){return y.sid===id})[0]||{}).s;if(!x)return;var s=Object.assign({},x);delete s.id;delete s.qty;st.p.push({sid:id,n:1,s:s})}}
+    else if(p){p.n--;if(p.n<=0)st.p=st.p.filter(function(y){return y!==p})}
+    sync();box.querySelector('[data-sl]').innerHTML=rows()});
+  draw();
+}
+function srcOk(st){if(st.src==='lager'&&!st.p.length){toast('Bitte antippen, was aus deinem Bestand weggeht');return false}return true}
+function srcBack(o){((o&&o.st)||[]).forEach(function(p){S.stock=S.stock||[];var x=S.stock.filter(function(y){return y.id===p.sid})[0];if(x)x.qty=(+x.qty||0)+p.n;else S.stock.push(Object.assign({},p.s,{id:p.sid,qty:p.n}))});if(o)delete o.st}
+function srcSave(o,st){srcBack(o);if(st.src!=='lager'){delete o.src;return ''}
+  o.src='lager';o.st=st.p.map(function(p){return {sid:p.sid,n:p.n,s:p.s}});var k=0;
+  o.st.forEach(function(p){var x=(S.stock||[]).filter(function(y){return y.id===p.sid})[0];k+=p.n;if(!x)return;x.qty=(+x.qty||0)-p.n;
+    if(x.qty<=0){var l=(S.stLists||[]).filter(function(y){return y.name===x.cat})[0];if(l&&!(l.items||[]).some(function(it){return stlMine(l,it).indexOf(x)>=0})){l.items=l.items||[];l.items.push({name:x.name,size:x.size||'',kprice:x.kprice||''})}S.stock=S.stock.filter(function(y){return y!==x})}});
+  return '. '+k+' Stück aus dem Bestand abgezogen'}
+function srcDel(c,oid){var o=ordById(c,oid);if(o&&o.st&&o.st.length){srcBack(o);return ' Die Ware ist wieder in deinem Bestand.'}return ''}
 function openOrder(id,fromBack){
   var l=loanById(id);if(!l)return;
-  var c=loanContact(l),photo=l.photo||'',st=l.ordSt||(fromBack?'':'yes'),fu='';
+  var c=loanContact(l),photo=l.photo||'',st=l.ordSt||(fromBack?'':'yes'),fu='',sr=srcNew(ordById(c,l.ordId)||l);
   function body(){
     return '<div class="chips" style="margin-bottom:12px"><button class="chip'+(st==='yes'?' on':'')+'" data-o="yes">Bestellung eingegangen</button><button class="chip'+(st==='no'?' on':'')+'" data-o="no">Bestellung nicht eingegangen</button></div>'+
     (!st?'<p class="hint">Bitte oben auswählen.</p>':'')+
     (st==='yes'?
-      '<label class="field"><span>Was wurde bestellt?</span><textarea id="b_order" style="min-height:90px" placeholder="z. B. 148 in 30 ml, 133 in 70 ml, …">'+esc(l.order||'')+'</textarea></label>'+
+      srcHtml('b')+'<label class="field"><span>Was wurde bestellt?</span><textarea id="b_order" style="min-height:90px" placeholder="z. B. 148 in 30 ml, 133 in 70 ml, …">'+esc(l.order||'')+'</textarea></label>'+
       payFields(ordById(c,l.ordId),'b')+
       '<div class="actions" style="margin:0 0 8px"><label class="btn" style="cursor:pointer">Foto vom Bestellzettel<input type="file" id="b_file" accept="image/*" hidden></label></div>'+
       '<div id="b_prev">'+(photo?'<img src="'+photo+'" style="width:100%;border-radius:10px;margin-bottom:8px" alt="">':'')+'</div>'+
@@ -1293,6 +1334,7 @@ function openOrder(id,fromBack){
   function draw(){
     openSheet(head('Bestellung')+'<p class="meta"><b>'+esc(loanName(l))+'</b></p><div id="b_box">'+body()+'</div>');
     $('#b_box').addEventListener('click',function(e){var o=e.target.closest('[data-o]');if(o){keep();st=o.dataset.o;draw()}});
+    srcMount('b',sr,'b_order');
     var fi=$('#b_file');if(fi)fi.addEventListener('change',function(e){
       var f=e.target.files&&e.target.files[0];if(!f)return;
       $('#b_prev').innerHTML='<p class="hint">Foto wird verkleinert …</p>';
@@ -1304,7 +1346,8 @@ function openOrder(id,fromBack){
   function save2(){
     keep();
     if(!st){toast('Bitte auswählen: eingegangen oder nicht eingegangen');return}
-    var txt;
+    if(st==='yes'&&!srcOk(sr))return;
+    var txt,sm='';
     l.ordSt=st;
     if(st==='yes'){l.order=(l.order||'').trim();l.photo=photo;txt=l.order}
     else{l.noReason=(l.noReason||'').trim();txt='Keine Bestellung'+(l.noReason?': '+l.noReason:'')}
@@ -1317,40 +1360,43 @@ function openOrder(id,fromBack){
         if(!c.orders)c.orders=[];
         var oo=l.ordId?c.orders.filter(function(x){return x.id===l.ordId})[0]:null;
         if(!oo){oo={id:uid(),created:Date.now()};l.ordId=oo.id;c.orders.push(oo)}
-        oo.date=today();oo.what=txt;oo.mon=oo.mon===undefined?5:oo.mon;oo.remind=oo.mon?addMonths(oo.date,oo.mon):null;oo.done=false;payRead(oo,'b');
+        oo.date=today();oo.what=txt;oo.mon=oo.mon===undefined?5:oo.mon;oo.remind=oo.mon?addMonths(oo.date,oo.mon):null;oo.done=false;payRead(oo,'b');sm=srcSave(oo,sr);
         ordSyncNote(c);
       }else{
         var old=noteVal(c,'Bestellung');
         if(old.indexOf(txt)<0)setNoteVal(c,'best',old?old+' | '+txt:txt);
       }
     }
+    if(st==='yes'&&!(c&&txt))sm=srcSave(l,sr);
     if(c&&fu&&fu>=today()){c.next=fu;c.why='Nachfassen: Bestellung';c.log.unshift({d:today(),k:'note',t:'Erinnerung: nachfassen am '+short(fu)})}
     try{save()}catch(e){}
-    closeSheet();render();toast(c&&txt?'Gespeichert, in der Bestellübersicht eingetragen':'Gespeichert');
+    closeSheet();render();toast((c&&txt?'Gespeichert, in der Bestellübersicht eingetragen':'Gespeichert')+sm);
   }
   draw();
 }
 function openKb(cid){
-  var c=byId(cid);if(!c)return;var k=c.kb||{},st=k.st||'';
+  var c=byId(cid);if(!c)return;var k=c.kb||{},st=k.st||'',sr=srcNew(ordById(c,k.ordId));
   function draw(){
     openSheet(head('Bestellung / Feedback')+'<p class="meta"><b>'+esc(c.name)+'</b>'+(c.kHad?' · Koffer: '+esc(c.kHad):'')+'</p>'+
       '<div class="chips" style="margin:8px 0 12px"><button class="chip'+(st==='yes'?' on':'')+'" data-o="yes">Bestellung abgegeben</button><button class="chip'+(st==='no'?' on':'')+'" data-o="no">Keine Bestellung</button></div>'+
-      (st==='yes'?'<label class="field"><span>Was wurde bestellt?</span><textarea id="kb_o" style="min-height:80px">'+esc(k.order||'')+'</textarea></label>'+payFields(ordById(c,k.ordId),'kp'):'')+
+      (st==='yes'?srcHtml('kp')+'<label class="field"><span>Was wurde bestellt?</span><textarea id="kb_o" style="min-height:80px">'+esc(k.order||'')+'</textarea></label>'+payFields(ordById(c,k.ordId),'kp'):'')+
       (st==='no'?'<label class="field"><span>Begründung</span><textarea id="kb_w" style="min-height:80px">'+esc(k.why||'')+'</textarea></label>':'')+
       '<label class="field"><span>Feedback der Person (optional)</span><textarea id="kb_f" style="min-height:70px">'+esc(k.fb||'')+'</textarea></label>'+
       '<div class="actions" style="margin:8px 0 0"><button class="btn primary" id="kb_s">Speichern</button></div>');
     $('#sheet').querySelectorAll('[data-o]').forEach(function(x){x.addEventListener('click',function(){keep();st=x.dataset.o;draw()})});
+    srcMount('kp',sr,'kb_o');
     $('#kb_s').addEventListener('click',save2);
   }
   function keep(){var o=$('#kb_o'),w=$('#kb_w'),f=$('#kb_f');k.st=st;if(o)k.order=o.value;if(w)k.why=w.value;if(f)k.fb=f.value}
   function save2(){
     keep();if(!st&&!(k.fb||'').trim()){toast('Bitte etwas auswählen oder Feedback eintragen');return}
+    if(st==='yes'&&!srcOk(sr))return;
     k.order=(k.order||'').trim();k.why=(k.why||'').trim();k.fb=(k.fb||'').trim();
     if(st==='yes'&&k.order){
       if(!c.orders)c.orders=[];
       var oo=k.ordId?c.orders.filter(function(x){return x.id===k.ordId})[0]:null;
       if(!oo){oo={id:uid(),created:Date.now()};k.ordId=oo.id;c.orders.push(oo)}
-      oo.date=oo.date||today();oo.what=k.order;oo.mon=oo.mon===undefined?5:oo.mon;oo.remind=oo.mon?addMonths(oo.date,oo.mon):null;oo.done=oo.done||false;payRead(oo,'kp');
+      oo.date=oo.date||today();oo.what=k.order;oo.mon=oo.mon===undefined?5:oo.mon;oo.remind=oo.mon?addMonths(oo.date,oo.mon):null;oo.done=oo.done||false;payRead(oo,'kp');srcSave(oo,sr);
       ordSyncNote(c);c.log.unshift({d:today(),k:'note',t:'Bestellung: '+k.order});
     }else if(st==='no'){var t='Keine Bestellung'+(k.why?': '+k.why:'');var old=noteVal(c,'Bestellung');if(old.indexOf(t)<0)setNoteVal(c,'best',old?old+' | '+t:t);c.log.unshift({d:today(),k:'note',t:t})}
     if(k.fb&&k.fb!==k.fbSaved){c.log.unshift({d:today(),k:'note',t:'Feedback Koffer: '+k.fb});k.fbSaved=k.fb}
@@ -4324,21 +4370,21 @@ function openOrders(cid,eid){
   var cur=eid?c.orders.filter(function(o){return o.id===eid})[0]:null;
   var list=c.orders.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0)});
   var mons=[[0,'Nicht erinnern'],[2,'nach 2 Monaten'],[3,'nach 3 Monaten'],[4,'nach 4 Monaten'],[5,'nach 5 Monaten'],[6,'nach 6 Monaten'],[8,'nach 8 Monaten'],[9,'nach 9 Monaten'],[12,'nach 12 Monaten']];
-  var selM=cur?(cur.mon||0):5;
+  var selM=cur?(cur.mon||0):5,sr=srcNew(cur);
   var inK=!!(cur&&KASSE_ON&&(S.kasse||[]).some(function(z){return z.oid===cur.id})),late=false,noNr=!!(cur&&!cur.nr);
   openSheet(head('Bestellungen: '+esc(c.name))+
-    (cur?'':'<div class="chips" id="od_mode" style="margin-bottom:12px"><button type="button" class="chip on" data-l="0">Neue Bestellung</button><button type="button" class="chip" data-l="1">Nachträglich eintragen</button></div><p class="hint" id="od_lh" hidden style="margin:-4px 0 12px">Für Bestellungen, die schon länger her sind. Wähle unten das Datum von damals.</p>')+
+    (cur?'':'<div class="chips" id="od_mode" style="margin-bottom:12px"><button type="button" class="chip on" data-l="0">Neue Bestellung</button><button type="button" class="chip" data-l="1">Nachträglich eintragen</button></div><p class="hint" id="od_lh" hidden style="margin:-4px 0 12px">Für Bestellungen, die schon länger her sind. Wähle unten das Datum von damals.</p>')+srcHtml('od')+'<label class="field"><span>Was wurde bestellt?</span><textarea id="od_w" style="min-height:70px" placeholder="z. B. Parfüm 148, Duschgel">'+esc(cur?cur.what:'')+'</textarea></label>'+
     '<div style="display:flex;gap:10px"><label class="field" style="flex:1"><span>Bestellt am</span><input type="date" id="od_d" value="'+esc(cur?cur.date:today())+'"></label>'+(KASSE_ON?'<label class="field" style="flex:1"><span>Bestellnummer</span><input type="text" id="od_nr" autocomplete="off" placeholder="z. B. 132/26" value="'+esc(cur?cur.nr||'':nrNext(today()))+'"><button type="button" class="btn small" id="od_nx" style="margin-top:6px;width:100%"></button></label>':'')+'</div>'+
     '<label class="field"><span>Bestellung erhalten am (wenn angekommen)</span><input type="date" id="od_r" value="'+esc(cur&&cur.recv?cur.recv:'')+'"></label>'+
     '<div style="display:flex;gap:10px"><label class="field" style="flex:1"><span>Betrag in €</span><input type="text" inputmode="decimal" id="od_sum" placeholder="z. B. 148" value="'+esc(cur&&cur.sum?String(cur.sum).replace('.',','):'')+'"></label>'+
     '<label class="field" style="flex:1.4"><span>Bezahlt?</span><select id="od_pay">'+[['','Bitte auswählen'],['no','Nein, noch offen'],['paypal','Ja, per PayPal'],['bank','Ja, per Überweisung'],['bar','Ja, bar']].filter(function(m){return m[0]||!cur}).map(function(m){var sel=cur?(cur.paid===false?'no':(cur.pm||'no')):'no';return '<option value="'+m[0]+'"'+(m[0]===sel?' selected':'')+'>'+m[1]+'</option>'}).join('')+'</select></label></div>'+
     (KASSE_ON?'<label class="field"><span>Bezahlt am</span><input type="date" id="od_pd" value="'+esc(cur&&cur.paidD?cur.paidD:'')+'"></label>'+(inK?'<p class="hint" style="margin:-4px 0 10px">Diese Bestellung steht in der Kasse.':'<label class="check" style="margin:0 0 4px"><input type="checkbox" id="od_k"'+(cur&&cur.kx?'':' checked')+'> Als Einnahme in die Kasse eintragen, sobald bezahlt</label><p class="hint" id="od_kh" style="margin:0 0 10px">')+'</p>':'')+
-    '<label class="field"><span>Was wurde bestellt?</span><textarea id="od_w" style="min-height:70px" placeholder="z. B. Parfüm 148, Duschgel">'+esc(cur?cur.what:'')+'</textarea></label>'+
     '<label class="field"><span>Nachfassen, ob er Nachschub möchte</span><select id="od_m">'+mons.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===selM?' selected':'')+'>'+m[1]+'</option>'}).join('')+'</select></label>'+
     '<p class="hint" style="margin:-4px 0 10px">Ein Duft mit 70 ml hält bei täglichem Gebrauch meist etwa ein halbes Jahr oder länger, kleinere Flaschen kürzer. Die Erinnerung erscheint auf „Heute“ bei „Nachfassen“.</p>'+
     '<div class="actions" style="margin:0"><button class="btn primary" id="od_s">'+(cur?'Speichern':'Bestellung eintragen')+'</button>'+(cur?'<button class="btn danger" id="od_x">Löschen</button>':'')+'</div>'+
     (list.length?'<div class="hr"></div><p class="eyebrow">'+list.length+' Bestellung'+(list.length>1?'en':'')+'</p>'+list.map(function(o){
-      return '<div class="mini" style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><small>'+(KASSE_ON&&o.nr?'<b>'+esc(o.nr)+'</b> · ':'')+short(o.date)+(o.recv?' · erhalten '+short(o.recv):' · noch nicht erhalten')+(o.sum?' · '+eur(+o.sum):'')+(o.paid===false?' · NICHT BEZAHLT':(o.pm?' · bezahlt ('+PMS[o.pm]+')':''))+ordState(o)+(o.remind&&!o.done?' · Nachfassen '+short(o.remind):'')+'</small><br>'+esc(o.what)+'</span><button class="btn small" data-act="ordedit" data-id="'+c.id+'" data-o="'+o.id+'">Ändern</button></div>'}).join(''):''));
+      return '<div class="mini" style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><small>'+(KASSE_ON&&o.nr?'<b>'+esc(o.nr)+'</b> · ':'')+short(o.date)+(o.src==='lager'?' · 🏠 aus Bestand':'')+(o.recv?' · erhalten '+short(o.recv):o.src==='lager'?'':' · noch nicht erhalten')+(o.sum?' · '+eur(+o.sum):'')+(o.paid===false?' · NICHT BEZAHLT':(o.pm?' · bezahlt ('+PMS[o.pm]+')':''))+ordState(o)+(o.remind&&!o.done?' · Nachfassen '+short(o.remind):'')+'</small><br>'+esc(o.what)+'</span><button class="btn small" data-act="ordedit" data-id="'+c.id+'" data-o="'+o.id+'">Ändern</button></div>'}).join(''):''));
+  srcMount('od',sr,'od_w');
   var nrTouched=false;
   function nrDraw(){if(!KASSE_ON)return;var i=$('#od_nr');i.disabled=noNr;i.placeholder=noNr?'ohne Nummer':'z. B. 132/26';if(noNr)i.value='';$('#od_nx').textContent=noNr?'Nummer vergeben':'✕ Ohne Nummer'}
   function kHint(){var x=$('#od_kh');if(x)x.textContent=!$('#od_k').checked?(late?'Ausgeschaltet, damit nichts doppelt in der Kasse steht. Setze den Haken nur, wenn die Einnahme dort noch fehlt.':'Diese Bestellung kommt nicht in die Kasse.'):(late?'Ohne „Bezahlt am“ gilt der Tag der Bestellung.':'Ohne „Bezahlt am“ gilt heute.')}
@@ -4352,17 +4398,17 @@ function openOrders(cid,eid){
     $('#od_d').value=late?'':today();$('#od_d').max=late?today():'';$('#od_pay').value=late?'':'no';
     if(KASSE_ON){noNr=late;nrTouched=false;nrDraw();if(!noNr)$('#od_nr').value=nrNext(today());$('#od_k').checked=!late;kHint()}});
   $('#od_s').addEventListener('click',function(){
-    var w=$('#od_w').value.trim();if(!w){toast('Bitte eintragen, was bestellt wurde');return}
+    if(!srcOk(sr))return;var w=$('#od_w').value.trim();if(!w){toast('Bitte eintragen, was bestellt wurde');return}
     if(late&&!$('#od_d').value){toast('Bitte oben eintragen, wann bestellt wurde');return}
     if(!$('#od_pay').value){toast('Bitte auswählen, ob schon bezahlt ist');return}
     var d=$('#od_d').value||today(),m=+$('#od_m').value;
     var nrv='';if(KASSE_ON){nrv=nrNorm($('#od_nr').value,d);if(noNr)nrv='';else if(!cur&&!nrTouched)nrv=nrNext(d);if(nrv&&!/^\d{1,4}\/\d{2}$/.test(nrv)){toast('Bitte die Nummer so schreiben: 132/26');return}var tk=nrv&&(!cur||cur.nr!==nrv)?nrTaken(nrv,cur&&cur.id,kParse($('#od_sum').value)):'';if(tk){toast('Die Nummer '+nrv+' gibt es schon bei '+tk);return}}
     var o=cur||{id:uid(),created:Date.now()};var rv=$('#od_r').value||'';o.date=d;o.recv=rv;o.what=w;o.mon=m;o.remind=m?addMonths(rv||d,m):null;o.done=false;var gone=false;if(!cur&&late){if(o.remind&&o.remind<=today()){o.remind=null;gone=true}if(addDays(d,7)<=today()){o.fu=null;o.fuDone=true}}var pv=$('#od_pay').value,sm=kParse($('#od_sum').value);if(KASSE_ON){o.nr=nrv;if(nrv)delete o.noNr;else o.noNr=1;var kb=$('#od_k');if(kb){if(!kb.checked)o.kx=o.kx||1;else delete o.kx}}o.sum=sm;if(pv==='no'){o.paid=false;o.pm=''}else{o.paid=true;o.pm=pv;if(KASSE_ON)o.paidD=$('#od_pd').value||o.paidD||(late?d:today())}
     
-    if(!cur)c.orders.push(o);
+    if(!cur)c.orders.push(o);var sm=srcSave(o,sr);
     c.log=c.log||[];if(!cur)c.log.unshift({d:today(),k:'note',t:(late?'Bestellung vom '+short(d)+' nachgetragen: ':'Bestellung: ')+w});
-    ordSyncNote(c);save();render();toast('Bestellung '+(KASSE_ON&&o.nr?o.nr+' ':'')+'gespeichert'+(ordState(o)?(/FEHLT/.test(ordState(o))?'. Betrag fehlt, noch nicht in der Kasse':', steht in der Kasse'):'')+(o.remind?'. Nachfassen '+short(o.remind):gone?'. Ohne Erinnerung, der Termin wäre schon vorbei':''));openOrders(cid)});
-  var dx=$('#od_x');if(dx)dx.addEventListener('click',function(){if(!sure(this))return;c.orders=c.orders.filter(function(o){return o.id!==eid});ordGone(eid);ordSyncNote(c);save();render();openOrders(cid)});
+    ordSyncNote(c);save();render();toast('Bestellung '+(KASSE_ON&&o.nr?o.nr+' ':'')+'gespeichert'+(ordState(o)?(/FEHLT/.test(ordState(o))?'. Betrag fehlt, noch nicht in der Kasse':', steht in der Kasse'):'')+(o.remind?'. Nachfassen '+short(o.remind):gone?'. Ohne Erinnerung, der Termin wäre schon vorbei':'')+sm);openOrders(cid)});
+  var dx=$('#od_x');if(dx)dx.addEventListener('click',function(){if(!sure(this))return;var bk=srcDel(c,eid);if(bk)toast('Gelöscht.'+bk);c.orders=c.orders.filter(function(o){return o.id!==eid});ordGone(eid);ordSyncNote(c);save();render();openOrders(cid)});
 }
 function closeSheet(){$('#overlay').hidden=true;$('#sheet').innerHTML=''}
 function head(title){return '<div class="head"><h2>'+title+'</h2><button class="x" data-act="close" aria-label="Schließen">×</button></div>'}
@@ -5294,7 +5340,7 @@ document.addEventListener('click',function(e){
   else if(a==='agnew')openAg(null,b.dataset.s);
   else if(a==='agedit')openAg(id);
   else if(a==='agtick'){var gb=(S.ag||[]).filter(function(x){return x.id===id})[0],gi=gb&&gb.items.filter(function(x){return x.id===b.dataset.i})[0];if(gi){if(!S.agTick)S.agTick={};var gk=agKey(gb,gi);if(S.agTick[gk])delete S.agTick[gk];else S.agTick[gk]=1;save();render()}}
-  else if(a==='orddel'){var dc=byId(id);if(dc&&sure(b)){dc.orders=(dc.orders||[]).filter(function(x){return x.id!==b.dataset.o});ordGone(b.dataset.o);ordSyncNote(dc);save();render();toast('Bestellung gelöscht')}}
+  else if(a==='orddel'){var dc=byId(id);if(dc&&sure(b)){var bk=srcDel(dc,b.dataset.o);dc.orders=(dc.orders||[]).filter(function(x){return x.id!==b.dataset.o});ordGone(b.dataset.o);ordSyncNote(dc);save();render();toast('Bestellung gelöscht.'+bk)}}
   else if(a==='ordpay'){var oc=byId(id),oo=oc&&(oc.orders||[]).filter(function(x){return x.id===b.dataset.o})[0];if(oo){var mm=b.dataset.m;if(mm==='no'){oo.paid=false;oo.pm=''}else{oo.paid=true;oo.pm=mm}save();closeSheet();render();var os=ordState(oo);if(/FEHLT/.test(os)){openOrders(id,oo.id);toast('Bitte noch den Betrag eintragen, dann kommt es in die Kasse');return}toast(mm==='no'?'Als offen eingetragen':'Als bezahlt eingetragen ('+PMS[mm]+')'+(os?', steht in der Kasse':''));if(b.dataset.back==='edit')openEdit(id)}}
   else if(a==='paychoose')openPay(id,b.dataset.o,b.dataset.back)
   else if(a==='orddone'){var oc=byId(id);var oo=oc&&ordLatest(oc);if(oo){oo.done=true;save();render()}}
