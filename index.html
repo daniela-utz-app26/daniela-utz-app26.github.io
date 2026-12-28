@@ -685,7 +685,7 @@ function weekCount(){
   S.contacts.forEach(function(c){c.log.forEach(function(l){if(l.k==='follow'&&l.d>=w)n++})});
   return n;
 }
-var APPV=564,_nvShown=false;
+var APPV=565,_nvShown=false;
 function checkNewVersion(){
   if(_nvShown||!window.fetch)return;
   try{fetch(location.href,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -1023,8 +1023,9 @@ function loanCard(l){
   if(l.back){
     row(post?'Koffer erhalten':'Koffer zurückgebracht','Zurück am '+short(l.back),true,'',false,true,'data-act="noop"');
     row('Bestellung',l.ordSt?(l.ordSt==='yes'?'Abgegeben: '+esc(l.order||'siehe Foto'):'Keine Bestellung'+(l.noReason?': '+esc(l.noReason):'')):'Abgegeben oder keine Bestellung?',!!l.ordSt,B('loanorder','','Eintragen'),false,true,'data-act="loanorder" data-id="'+l.id+'"');
-    var vs=vipSt(l);row('In die VIP-Gruppe einladen',vs==='in'?'Ist dabei':vs==='no'?'Möchte nicht':vs==='ask'?'Gefragt am '+short(l.doneAt&&l.doneAt.vip||today())+', Antwort fehlt noch':'Als Sprachnachricht fragen',vs==='in'||vs==='no',B('vipask','',vs==='ask'?'Antwort eintragen':'Text'),false,true,vs==='in'||vs==='no'?'data-act="noop"':'data-act="vipask" data-id="'+l.id+'"');
   }
+  if(l.recv||l.back){var vs=vipSt(l),va=vs==='in'||vs==='no';
+    rows.push(stepRow('In die VIP-Gruppe eingeladen',vs==='in'?'Ist dabei':vs==='no'?'Möchte nicht':vs==='ask'?'Am '+short(l.doneAt&&l.doneAt.vip||today())+' · Antwort offen':(l.back?'Als Sprachnachricht fragen':'Sobald der Koffer zurück ist, oder schon vorher'),vs?'done':(l.back&&!curSet?'cur':''),va?'':'<button class="btn small'+(!vs&&l.back&&!curSet?' primary':'')+'" data-act="vipask"'+id+'>'+(vs?'Antwort':'Nachricht')+'</button>',va?'data-act="noop"':T('vip')))}
   var steps=rows.length?'<ol class="steps">'+rows.join('')+'</ol>':'';
   var isOpen=!!openCards[l.id],nx=rows.length&&curLabel?curLabel:'';
   if(tab==='koffer'||tab==='heute'){var g0=loanGroup(l),cid0=c0?c0.id:l.id;
