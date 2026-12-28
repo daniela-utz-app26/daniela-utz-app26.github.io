@@ -530,6 +530,7 @@ function noTime(v){return typeof v==='string'?v.replace(RX_DT,function(m,y,mo,d)
 var GP=[['duft','Welche Düfte gefallen dir am besten?','gp1'],['fav','Lieblingsduft','gp2'],['preis','Preislage und Bestellung','gp3'],['gef','Empfehlung an Freundinnen (Gefallen)','k9'],['biz','Interesse an einem Nebenverdienst','bz1'],['fb','Feedback zum Koffer','gp4']];
 var GP_TPL={gp1:['Gesprächspunkt: Düfte','Huhu {Name} 😊 Welche Düfte aus dem Koffer gefallen dir bisher am besten? Und welche eher nicht so?\n{Ich}'],gp2:['Gesprächspunkt: Lieblingsduft','Hast du schon einen Favoriten gefunden, {Name}? Dann sag mir gern, welchen, dann schaue ich, ob es ihn auch als große Flasche gibt 😊\n{Ich}'],gp3:['Gesprächspunkt: Preis und Bestellung','Falls dir ein Duft richtig gut gefällt, {Name}: Ich sage dir gern, was er kostet und wie eine Bestellung läuft. Ganz ohne Druck 😊\n{Ich}'],gp4:['Gesprächspunkt: Feedback','Wie war der Koffer insgesamt für dich, {Name}? Gab es etwas, das dir gefallen hat oder das ich besser machen kann? Dein Feedback hilft mir sehr 🥰\n{Ich}']};
 var PV_TEXT='Huhu {Name} 😊 Wollte dir nur kurz Bescheid geben, dass ich heute deine Pröbchen zur Post gebracht habe 📮✨ Melde dich gerne mal, wenn sie gut bei dir angekommen sind 🥰\n{Ich}';
+var VK_TEXT='Huhu, ich hätte noch eine Gruppe, in der man außerhalb vom Parfüm weiter testen kann. Wir haben auch tolle Pflegeprodukte und Reiniger. Diese biete ich in der VIP-Gruppe immer wieder kostenlos zum Testen an, gegen Feedback. Wäre das okay, wenn ich dich da zusätzlich mit einlade und du kannst dir da immer wieder kostenlose Produkte abstauben? 😊';
 var BZ_TEXT='Du... Mal noch ganz andere Frage ☺️\nFür dich wäre das nichts, um dir 200/300 € im Monat dazu zu verdienen? Ganz unkompliziert von zu Hause aus?\n\nHöre es dir doch mal ganz unverbindlich an.. hast ja nix zu verlieren 😉';
 function migrate(o){
   if(!o.profile)o.profile={name:'',goal:5};
@@ -540,6 +541,7 @@ function migrate(o){
   if(!o.rem)o.rem=[];
   if(!o.weekly)o.weekly=[];
   if(o.p1!==1&&o.templates){if(!o.templates.some(function(t){return t.id==='pv1'}))o.templates.push({id:'pv1',cat:'Pröbchen',title:'Pröbchen: verschickt (Bescheid geben)',text:PV_TEXT});o.p1=1}
+  if(o.vk1!==1&&o.templates){if(!o.templates.some(function(t){return t.id==='vk1'}))o.templates.push({id:'vk1',cat:'VIP-Gruppe',title:'Sprachnachricht: VIP-Einladung nach dem Koffer',text:VK_TEXT});o.vk1=1}
   if(o.g2!==1&&o.templates){o.templates=o.templates.filter(function(t){return !/^gp[1-4]$/.test(t.id)});o.g1=1;o.g2=1}
   if(o.b1!==1&&o.templates){if(!o.templates.some(function(t){return t.id==='bz1'}))o.templates.push({id:'bz1',cat:'Nachfassen',title:'Business-Frage (Sprachnachricht)',text:BZ_TEXT});o.b1=1}
   if(o.b3!==1&&o.templates){o.templates.forEach(function(t){if(t.id==='bz1'){t.text=BZ_TEXT;t.title='Business-Frage (Sprachnachricht)'}});o.b3=1}
@@ -683,7 +685,7 @@ function weekCount(){
   S.contacts.forEach(function(c){c.log.forEach(function(l){if(l.k==='follow'&&l.d>=w)n++})});
   return n;
 }
-var APPV=563,_nvShown=false;
+var APPV=564,_nvShown=false;
 function checkNewVersion(){
   if(_nvShown||!window.fetch)return;
   try{fetch(location.href,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -848,6 +850,23 @@ function loanSteps(l){
 }
 function pendingSteps(l){var t=today(),h=new Date().getHours();return loanSteps(l).filter(function(x){return (x.date<t||(x.date===t&&!(x.eve&&h<18)))&&!(l.done&&l.done[x.k])})}
 function arrDue(l){return loanMode(l)==='post'&&!l.recv&&!l.back&&l.sent&&diff(l.sent,today())>=3&&!(l.done&&l.done.arr)}
+/* Koffer zurück: Frage nach der VIP-Gruppe, bis gefragt wurde. Pro Person nur beim letzten Koffer */
+function vipSt(l){var c=loanContact(l);return c&&c.vip?'in':c&&c.vipNo?'no':l.done&&l.done.vip?'ask':''}
+function vipDue(l){if(!l.back||vipSt(l)||l.back>today()||diff(l.back,today())>14)return false;var k=nkey(loanName(l));
+  return !S.loans.some(function(x){return x!==l&&nkey(loanName(x))===k&&(!x.back||x.back>l.back||(x.back===l.back&&S.loans.indexOf(x)>S.loans.indexOf(l)))})}
+function vipSet(l,v){var c=loanContact(l);if(!l.done)l.done={};if(!l.doneAt)l.doneAt={};if(!l.done.vip){l.done.vip=true;l.doneAt.vip=today()}
+  if(c){if(v==='in'){c.vip=true;c.vipNo=false}else if(v==='no'){c.vip=false;c.vipNo=true}
+    c.log.unshift({d:today(),k:'follow',t:v==='in'?'Möchte in die VIP-Gruppe':v==='no'?'Möchte nicht in die VIP-Gruppe':'Nach der VIP-Gruppe gefragt'})}
+  save();closeSheet();render();toast(v==='in'?'Als VIP eingetragen':v==='no'?'Eingetragen: möchte nicht':'Gefragt. Antwort später beim Koffer eintragen')}
+function openVipAsk(id){var l=loanById(id);if(!l)return;var c=loanContact(l),ph=c?c.phone:'',t=tplById('vk1'),st=vipSt(l);
+  openSheet(head('VIP-Gruppe: '+esc(first(loanName(l))))+
+    (st==='ask'?'<p class="hint" style="margin:-6px 0 14px">Gefragt am '+short(l.doneAt&&l.doneAt.vip||today())+' Was hat die Person geantwortet?</p>':'<label class="field"><span>🎤 Sprachnachricht: Text zum Einsprechen</span><textarea id="m_msg" style="min-height:230px"></textarea></label>'+
+    '<div class="actions" style="margin:0"><a class="btn wa" id="m_wa" target="_blank" rel="noopener">Chat öffnen und einsprechen</a><a class="btn" id="m_wt" target="_blank" rel="noopener">Als Text schicken</a></div>'+
+    (ph?'':'<p class="hint">Ohne Handynummer öffnet WhatsApp die Auswahl, wem du schreibst.</p>')+
+    '<div class="hr"></div><button class="btn primary block" data-vs="ask">✓ Gefragt</button><p class="hint" style="margin:14px 0 8px">Antwort schon da?</p>')+
+    '<div class="actions" style="margin:0"><button class="btn" data-vs="in">Ja, möchte rein</button><button class="btn" data-vs="no">Nein, möchte nicht</button></div>');
+  var m=$('#m_msg');if(m){m.value=fill(t&&String(t.text||'').trim()?t.text:VK_TEXT,c||{name:loanName(l)});$('#m_wa').href=ph?'https://wa.me/'+waNum(ph):waUrl('','');var u=function(){$('#m_wt').href=waUrl(ph,m.value)};u();m.addEventListener('input',u)}
+  $('#sheet').querySelectorAll('[data-vs]').forEach(function(b){b.addEventListener('click',function(){vipSet(l,b.dataset.vs)})})}
 function needsAttention(l){
   if(l.back)return false;
   if(!l.recv)return loanMode(l)==='post';
@@ -948,7 +967,7 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 (function(){var st=document.createElement('style');st.textContent='#main a.btn.wago{background:#128C4B!important;border-color:#0E7A40!important;color:#fff!important;text-decoration:none;text-shadow:none}';document.head.appendChild(st)})();
 function loanGroup(l){if(l.back)return 'back';if(pendingSteps(l).length||arrDue(l)||(l.recv&&loanLast(l)<=today()))return 'now';return l.recv?'there':'way'}
 function loanBtns(l){var id=' data-id="'+l.id+'"',post=loanMode(l)==='post',d=l.done||{},M=function(k,t,s){var lc=loanContact(l);if(k!=='lab'&&lc&&lc.phone&&!s){var tx=loanText(l,k);if(tx)return waGo(t,lc.phone,tx,'data-step="'+k+'"'+id)}return kcBtn(t,'data-act="loanmsg" data-step="'+k+'"'+id,s)};
-  if(l.back)return l.ordSt?'':kcBtn('Bestellung','data-act="loanorder"'+id);
+  if(l.back)return (l.ordSt?'':kcBtn('Bestellung','data-act="loanorder"'+id))+(vipDue(l)?kcBtn('VIP-Gruppe','data-act="vipask"'+id,!l.ordSt):'');
   if(!l.recv){if(!post)return kcBtn('Abgegeben','data-act="loanrecv"'+id);
     return (arrDue(l)?M('arr','Nachfragen'):(!d.ship?M('ship','Nachricht'):''))+kcBtn('Angekommen','data-act="loanrecv"'+id,arrDue(l)||!d.ship)}
   var p=pendingSteps(l)[0],late=loanLast(l)<=today(),o='';
@@ -956,7 +975,7 @@ function loanBtns(l){var id=' data-id="'+l.id+'"',post=loanMode(l)==='post',d=l.
   if(p)o+=p.k==='s4'?(late?'':kcBtn('Erledigt','data-act="tick" data-kind="l" data-k="s4"'+id)):M(p.k,{s2:'Nachfassen',s3:'Ankündigen',lab:'Etikett',biz:'Business'}[p.k]||p.label,late);
   return o}
 function loanLine(l){var i=loanInfo(l),t=i.t,post=loanMode(l)==='post';
-  if(l.back)t='zurück '+sd(l.back)+(l.ordSt==='yes'?' · Bestellung da':(l.ordSt==='no'?' · keine Bestellung':' · Bestellung offen'));
+  if(l.back)t='zurück '+sd(l.back)+(l.ordSt==='yes'?' · Bestellung da':(l.ordSt==='no'?' · keine Bestellung':' · Bestellung offen'))+(vipDue(l)?' · VIP-Frage offen':'');
   else if(!l.recv&&post)t='verschickt '+(l.sent?sd(l.sent):'–')+(arrDue(l)?' · noch keine Meldung':'');
   else if(l.recv){var la=loanLast(l),dd=diff(today(),la),p=pendingSteps(l)[0];
     t=dd<0?'überfällig seit '+(-dd)+(dd===-1?' Tag':' Tagen'):(dd===0?'heute zurück':'zurück bis '+sd(la));
@@ -1004,6 +1023,7 @@ function loanCard(l){
   if(l.back){
     row(post?'Koffer erhalten':'Koffer zurückgebracht','Zurück am '+short(l.back),true,'',false,true,'data-act="noop"');
     row('Bestellung',l.ordSt?(l.ordSt==='yes'?'Abgegeben: '+esc(l.order||'siehe Foto'):'Keine Bestellung'+(l.noReason?': '+esc(l.noReason):'')):'Abgegeben oder keine Bestellung?',!!l.ordSt,B('loanorder','','Eintragen'),false,true,'data-act="loanorder" data-id="'+l.id+'"');
+    var vs=vipSt(l);row('In die VIP-Gruppe einladen',vs==='in'?'Ist dabei':vs==='no'?'Möchte nicht':vs==='ask'?'Gefragt am '+short(l.doneAt&&l.doneAt.vip||today())+', Antwort fehlt noch':'Als Sprachnachricht fragen',vs==='in'||vs==='no',B('vipask','',vs==='ask'?'Antwort eintragen':'Text'),false,true,vs==='in'||vs==='no'?'data-act="noop"':'data-act="vipask" data-id="'+l.id+'"');
   }
   var steps=rows.length?'<ol class="steps">'+rows.join('')+'</ol>':'';
   var isOpen=!!openCards[l.id],nx=rows.length&&curLabel?curLabel:'';
@@ -1158,7 +1178,7 @@ function vKoffer(){
   var rbtn='<div class="kxbar"><button class="btn small" data-act="ktotal">'+(kt?'Koffer bei mir: '+home:'Anzahl meiner Koffer eintragen')+'</button><button class="btn small" data-act="kcal">📅 Koffer-Kalender</button></div>';
   var list=S.loans;
   var out=list.filter(function(l){return !l.back}).sort(byDue);
-  var done=list.filter(function(l){return l.back}).sort(function(a,b){return (a.ordSt?1:0)-(b.ordSt?1:0)||b.back.localeCompare(a.back)}).filter(function(l){return kAllBack||diff(l.back,today())<=3});
+  var done=list.filter(function(l){return l.back}).sort(function(a,b){return (a.ordSt?1:0)-(b.ordSt?1:0)||b.back.localeCompare(a.back)}).filter(function(l){return kAllBack||diff(l.back,today())<=3||vipDue(l)});
   out.concat(list).forEach(function(l){kxStay('l:'+l.id,loanGroup(l))});
   var og=function(g){return list.filter(function(l){return kxPl['l:'+l.id].g===g}).sort(kxOrd('l:'))},on=function(g){return og(g).filter(function(l){return loanGroup(l)===g}).length};
   done=done.filter(function(l){return kxPl['l:'+l.id].g==='back'}).concat(og('back').filter(function(l){return !l.back}));
@@ -1663,6 +1683,7 @@ function hideAllHeute(){
   var h={},L=heuteLists();
   L.over.concat(L.tod).forEach(function(c){h['c'+c.id+':'+c.next]=1});
   L.kTodo.forEach(function(l){h[lKey(l)]=1});
+  S.loans.forEach(function(l){if(vipDue(l))h['v'+l.id]=1});
   (S.requests||[]).forEach(function(r){h[rqKey(r)]=1});
   (S.psend||[]).forEach(function(x){h['p'+x.id]=1});
   remDue().forEach(function(r){h['m'+r.id+':'+remLeft(r)]=1});
@@ -1754,6 +1775,7 @@ function heuteItems(L,isPro){
     b=b.replace('>Nachricht<','>Versand-Nachricht schicken<').replace('>Angekommen<','>Koffer ist angekommen<').replace('>Ist zurück<','>Koffer ist zurück<').replace('>Ankündigen<','>Rückgabe ankündigen<').replace('>Etikett<','>Etikett schicken<').replace('>Business<','>Business-Frage schicken<').replace('>Nachfassen<','>Nachricht schicken<').replace('>Nachfragen<','>Nachfragen, ob er da ist<');
     A('l'+l.id,loanName(l),'🧳 Koffer: '+stripTags(loanLine(l)).replace(/^[^A-Za-zÄÖÜäöü0-9]+/,''),b||hBtn('Zum Koffer','data-act="loanedit" '+ID(l)),{done:m?'data-act="hndone" data-m="l" data-step="'+m[1]+'" '+ID(l):'',open:'data-act="loanedit" '+ID(l)})};
   L.kTodo.filter(function(l){return !onWay(l)}).forEach(kIt);
+  S.loans.filter(function(l){return vipDue(l)&&!hid('v'+l.id)}).forEach(function(l){A('v'+l.id,loanName(l),'💗 Koffer ist zurück: in die VIP-Gruppe einladen',hBtn('🎤 Text für die Sprachnachricht','data-act="vipask" '+ID(l)),{done:'data-act="vipdone" '+ID(l),open:'data-act="loanedit" '+ID(l)})});
   var con=function(c){var b=mainBtn(c,'btn primary'),pro=isPro(c),m=/data-act="(pmsg|follow)"(?: data-f="(\w+)")?/.exec(b),st=stripTags(statusLine(c))||c.why||'';
     if(m){var tx=m[1]==='pmsg'&&c.phone?proText(c,m[2]):'';b=tx?waGo('WhatsApp schreiben',c.phone,tx,'data-f="'+m[2]+'" '+ID(c)):b.replace('>Nachfassen<','>Nachricht schreiben<')}
     A('c'+c.id,c.name,(pro?'🧴 ':'💬 ')+(st.length>110?st.slice(0,110)+' …':st||'Nachfassen'),b,{done:m?'data-act="hndone" data-m="'+(m[1]==='pmsg'?'p':'f')+'" data-f="'+(m[2]||'')+'" '+ID(c):'',open:'data-act="edit" '+ID(c),more:'<button type="button" class="lnk" data-act="resch" '+ID(c)+'>Termin verschieben</button><button type="button" class="lnk" data-act="chopt" '+ID(c)+'>Weitere Auswahl</button>'})};
@@ -5459,6 +5481,8 @@ document.addEventListener('click',function(e){
       setTimeout(function(){openProSentMsg(ps.id)},300);
     }
   }
+  else if(a==='vipask'){openVipAsk(id)}
+  else if(a==='vipdone'){var vl=loanById(id);if(vl)vipSet(vl,'ask')}
   else if(a==='loanorder'){openOrder(id)}
   else if(a==='loanorder2'){openOrder(id,true)}
   else if(a==='ordnew'){openOrdPick()}
