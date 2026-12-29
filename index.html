@@ -686,7 +686,7 @@ function weekCount(){
   S.contacts.forEach(function(c){c.log.forEach(function(l){if(l.k==='follow'&&l.d>=w)n++})});
   return n;
 }
-var APPV=578,_nvShown=false;
+var APPV=579,_nvShown=false;
 function checkNewVersion(){
   if(_nvShown||!window.fetch)return;
   try{fetch(location.href,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -5255,6 +5255,12 @@ function schedRun(){
 function schedSoon(){if(!NATIVE)return;clearTimeout(schedT);schedT=setTimeout(schedRun,2500)}
 function nativeInit(){if(!NATIVE)return;phoneCheck();schedRun()}
 
+/* Fehlende Handynummern ergänzen: nur bei gleichem Namen und wenn eindeutig ist, wer gemeint ist */
+function fillPhones(list){var ky=function(n){return ntok(n).slice().sort().join(' ')},cs={},ls={},have={},n=0;
+  S.contacts.forEach(function(c){var k=ky(c.name);if(k)(cs[k]=cs[k]||[]).push(c);if(c.phone)have[digits(c.phone)]=1});
+  list.forEach(function(x){var k=ky(x.name||''),d=digits(x.phone);if(!k||!d)return;ls[k]=ls[k]||{};ls[k][d]=x.phone});
+  Object.keys(ls).forEach(function(k){var d=Object.keys(ls[k]),c=cs[k];if(d.length!==1||!c||c.length!==1||c[0].phone||have[d[0]])return;c[0].phone=ls[k][d[0]];have[d[0]]=1;n++});
+  if(n){save();render()}return n}
 function openNewContacts(auto){
   var nat=!!(NATIVE&&plug('Contacts'));
   var canPick=!nat&&!!(navigator.contacts&&navigator.contacts.select);
@@ -5277,8 +5283,9 @@ function openNewContacts(auto){
   }
   var lastList=[];
   function bookKnown(){var n={},p={};(S.book||[]).forEach(function(b){n[ntok(b.n).slice().sort().join(' ')]=1;if(b.p)p[digits(b.p)]=1});return {n:n,p:p}}
+  var filledN=0;
   function show(list){
-    lastList=list;
+    if(list!==lastList)filledN=0;lastList=list;filledN+=fillPhones(list);
     var k=known(),seen={},bk=$('#nc_bk').checked?bookKnown():null;
     items=[];
     list.forEach(function(x){
@@ -5291,7 +5298,7 @@ function openNewContacts(auto){
     });
     var total=list.length;
     $('#nc_base').hidden=!total;
-    $('#nc_info').textContent=!total?'Ich habe nichts erkannt.':(items.length?items.length+' neue Kontakte gefunden ('+(total-items.length)+' sind schon in der App).':'Alle '+total+' Kontakte sind schon in der App.');
+    $('#nc_info').textContent=!total?'Ich habe nichts erkannt.':(items.length?items.length+' neue Kontakte gefunden ('+(total-items.length)+' sind schon in der App).':'Alle '+total+' Kontakte sind schon in der App.')+(filledN?' Bei '+filledN+(filledN===1?' Person':' Personen')+' habe ich die fehlende Handynummer ergänzt.':'');
     $('#nc_list').innerHTML=items.length?'<div class="actions" style="margin:0 0 6px"><button class="btn small" id="nc_all">Alle an/aus</button></div>'+items.slice(0,300).map(function(it,i){
       return '<label class="check" style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" data-i="'+i+'" checked><span style="min-width:0"><b>'+esc(it.name)+'</b><br><span class="hint">'+(it.phone?esc(it.phone):'keine Nummer')+'</span></span></label>';
     }).join('')+(items.length>300?'<p class="hint">Es werden die ersten 300 angezeigt. Importiere danach noch einmal für den Rest.</p>':''):'';
