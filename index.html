@@ -686,7 +686,7 @@ function weekCount(){
   S.contacts.forEach(function(c){c.log.forEach(function(l){if(l.k==='follow'&&l.d>=w)n++})});
   return n;
 }
-var APPV=575,_nvShown=false;
+var APPV=576,_nvShown=false;
 function checkNewVersion(){
   if(_nvShown||!window.fetch)return;
   try{fetch(location.href,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -967,7 +967,13 @@ function footLinks(act,kind,id,extra){
 '#main .kxs .card.kc:not(.open)>.row{grid-row:1}#main .kxs .card.kc:not(.open)>.kcl{grid-row:2}#main .kxs .card.kc:not(.open)>.actions{grid-column:2;grid-row:1/span 2;margin:0;align-self:center;flex-wrap:nowrap}#main .kxs .card.kc:not(.open)>.actions .btn{font-size:12.5px;padding:7px 10px;min-height:36px;margin:0;white-space:nowrap}#main .kxs .card.kc:not(.open)>.actions .btn+.btn{display:none}'+
 '#main .kxs .card.kc.open{background:#F6F7F9;padding-bottom:12px}#main .kxs .card.kc.open .kcl{white-space:normal}#main .kxs .card.kc.open>.row,#main .kxs .card.kc.open>.kcl{grid-column:1/-1}#main .kxs .card.kc.open .badges{display:flex}#main .kxs .card.kc.open>.steps{margin-top:8px}';document.head.appendChild(st)})();
 var KARR='<span class="arrow"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></span>';
-function kcCard(key,name,line,cls,btns,body){var o=body!==null&&!!openCards[key],tg=body===null?'':' data-act="tog" data-id="'+key+'"';
+/* Auf „Heute“ steht beim Antippen dieselbe Schritt-Liste wie im Reiter Koffer. Solange man darin abhakt, bleibt die Person stehen */
+var kcOnly=false;
+function kcFull(fn,x,f){kcOnly=true;try{return fn(x,f)}finally{kcOnly=false}}
+function hKeep(k){return tab==='heute'&&window._hKeep===k}
+document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;if(t.closest('.hfull'))window._hKeep=window._hOpen||'';else if(t.closest('#main,#nav,#back'))window._hKeep=''},true);
+(function(){var st=document.createElement('style');st.textContent='#main .card.kc.hfull{margin:0;padding:2px 14px 12px;border:0!important;border-radius:0;box-shadow:none;background:none}#main .hfull .hft{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--ink)}#main .hfull b{display:inline;font-size:inherit;white-space:normal;overflow:visible}#main .hfull .steps{margin-top:6px}#main .hfull .steps .tx small{white-space:normal;overflow:visible}#main .hfull .steps li{padding:9px 0}#main .hfull .steps .btn{width:auto;flex:none}';document.head.appendChild(st)})();
+function kcCard(key,name,line,cls,btns,body){if(kcOnly)return body||'';var o=body!==null&&!!openCards[key],tg=body===null?'':' data-act="tog" data-id="'+key+'"';
   return '<article class="card kc '+cls+(o?' open':'')+'"><div class="row hd"'+tg+(tg?'':' style="cursor:default"')+'><span class="name">'+esc(name)+'</span>'+(tg?'<div class="badges">'+KARR+'</div>':'')+'</div><p class="kcl'+(cls==='over'?' over':'')+'"'+tg+(tg?'':' style="cursor:default"')+'>'+line+'</p>'+(btns&&!o?'<div class="actions">'+btns+'</div>':'')+(o?body:'')+'</article>'}
 function kxAddr(a){return a?'<details class="kx"><summary>📍 Adresse und DHL</summary>'+addrLine(a)+'</details>':''}
 /* Beim Abhaken bleibt jede Person an ihrem Platz. Neu einsortiert wird erst, wenn man die Seite verlässt und wiederkommt */
@@ -1709,14 +1715,14 @@ function heuteLists(){
   cs.forEach(function(c){if(kofferActive(c))wait[c.id]=1});
   return {
     over:cs.filter(function(c){return c.next&&c.next<t&&!wait[c.id]&&!hid('c'+c.id+':'+c.next)}).sort(byNext),
-    tod:cs.filter(function(c){return c.next===t&&!wait[c.id]&&!hid('c'+c.id+':'+c.next)}).sort(byNext),
-    kTodo:S.loans.filter(needsAttention).filter(function(l){return (!l.recv&&loanMode(l)==='post')||!hid(lKey(l))}).sort(byDue)
+    tod:cs.filter(function(c){return !wait[c.id]&&((c.next===t&&!hid('c'+c.id+':'+c.next))||(hKeep('c'+c.id)&&!(c.next&&c.next<=t)))}).sort(byNext),
+    kTodo:S.loans.filter(function(l){return needsAttention(l)||hKeep('l'+l.id)}).filter(function(l){return (!l.recv&&loanMode(l)==='post')||!hid(lKey(l))}).sort(byDue)
   };
 }
 function hq(l){return (l||[]).filter(function(x){return !hid('p'+x.id)})}
 function hr(l){return (l||[]).filter(function(r){return !hid(rqKey(r))})}
 function hideAllHeute(){
-  noHid=true;
+  noHid=true;window._hKeep='';
   var h={},L=heuteLists();
   L.over.concat(L.tod).forEach(function(c){h['c'+c.id+':'+c.next]=1});
   L.kTodo.forEach(function(l){h[lKey(l)]=1});
@@ -1805,20 +1811,24 @@ function fixNext(){
 /* Heute: ruhige Listen, Antippen klappt die Knöpfe auf */
 function hBtn(t,attr){return '<button type="button" class="btn primary" '+attr+'>'+t+'</button>'}
 function hWa(t,phone,txt,attr){return '<a class="btn wago2" target="_blank" rel="noopener" href="'+esc(waUrl(phone,txt))+'" '+(attr||'')+'>'+t+'</a>'}
-function heuteItems(L,isPro){
+function heuteItems(L,isPro0){
+  var isPro=function(c){return isPro0(c)||(hKeep('c'+c.id)&&!!(window._hPf||{})[c.id])};
   var o=[],t=today(),A=function(k,n,w,b,x){x=x||{};x.k=k;x.n=n;x.w=w;x.b=b;o.push(x)},ID=function(c){return 'data-id="'+c.id+'"'};
   bdDue().forEach(function(c){var tp=tplById('bd1');A('g'+c.id,c.name,'🎂 Hat heute Geburtstag',tp?hWa('Per WhatsApp gratulieren',c.phone,fill(tp.text,c)):'',{done:'data-act="bddone" '+ID(c),open:'data-act="edit" '+ID(c)})});
   var onWay=function(l){return !l.recv&&!arrDue(l)&&!!(l.done&&l.done.ship)};
   var kIt=function(l){var b=loanBtns(l),m=/data-step="(\w+)"/.exec(b);if(/loanback/.test(b))m=null;
     b=b.replace('>Nachricht<','>Versand-Nachricht schicken<').replace('>Angekommen<','>Koffer ist angekommen<').replace('>Ist zurück<','>Koffer ist zurück<').replace('>Ankündigen<','>Rückgabe ankündigen<').replace('>Etikett<','>Etikett schicken<').replace('>Business<','>Business-Frage schicken<').replace('>Nachfassen<','>Nachricht schicken<').replace('>Nachfragen<','>Nachfragen, ob er da ist<');
-    A('l'+l.id,loanName(l),'🧳 '+esc(kaW(l))+': '+stripTags(loanLine(l)).replace(/^[^A-Za-zÄÖÜäöü0-9]+/,''),b||hBtn('Zum Koffer','data-act="loanedit" '+ID(l)),{done:m?'data-act="hndone" data-m="l" data-step="'+m[1]+'" '+ID(l):'',open:'data-act="loanedit" '+ID(l)})};
+    A('l'+l.id,loanName(l),'🧳 '+esc(kaW(l))+': '+stripTags(loanLine(l)).replace(/^[^A-Za-zÄÖÜäöü0-9]+/,''),b,{full:function(){return kcFull(loanCard,l)},done:m?'data-act="hndone" data-m="l" data-step="'+m[1]+'" '+ID(l):'',open:'data-act="loanedit" '+ID(l)})};
   L.kTodo.filter(function(l){return !onWay(l)}).forEach(kIt);
-  S.loans.filter(function(l){return vipDue(l)&&!hid('v'+l.id)}).forEach(function(l){A('v'+l.id,loanName(l),'💗 Koffer ist zurück: in die VIP-Gruppe einladen',hBtn('🎤 Text für die Sprachnachricht','data-act="vipask" '+ID(l)),{done:'data-act="vipdone" '+ID(l),open:'data-act="loanedit" '+ID(l)})});
+  S.loans.filter(function(l){return vipDue(l)&&!hid('v'+l.id)}).forEach(function(l){A('v'+l.id,loanName(l),'💗 Koffer ist zurück: in die VIP-Gruppe einladen',hBtn('🎤 Text für die Sprachnachricht','data-act="vipask" '+ID(l)),{full:function(){return kcFull(loanCard,l)},done:'data-act="vipdone" '+ID(l),open:'data-act="loanedit" '+ID(l)})});
   var con=function(c){var b=mainBtn(c,'btn primary'),pro=isPro(c),m=/data-act="(pmsg|follow)"(?: data-f="(\w+)")?/.exec(b),st=stripTags(statusLine(c))||c.why||'';
     if(m){var tx=m[1]==='pmsg'&&c.phone?proText(c,m[2]):'';b=tx?waGo('WhatsApp schreiben',c.phone,tx,'data-f="'+m[2]+'" '+ID(c)):b.replace('>Nachfassen<','>Nachricht schreiben<')}
-    A('c'+c.id,c.name,(pro?'🧴 ':'💬 ')+(st.length>110?st.slice(0,110)+' …':st||'Nachfassen'),b,{done:m?'data-act="hndone" data-m="'+(m[1]==='pmsg'?'p':'f')+'" data-f="'+(m[2]||'')+'" '+ID(c):'',open:'data-act="edit" '+ID(c),more:'<button type="button" class="lnk" data-act="resch" '+ID(c)+'>Termin verschieben</button><button type="button" class="lnk" data-act="chopt" '+ID(c)+'>Weitere Auswahl</button>'})};
+    var P=window._hPf=window._hPf||{},pf=P[c.id]||'';if(isPro0(c))pf=P[c.id]=/Testpaket/.test(c.why||'')&&proLast(c,'tests')?'tests':proLast(c,'probes')?'probes':'';
+    var kl=personKoffer(c).filter(function(x){return x.type==='loan'&&x.l.back&&diff(x.l.back,t)<=30}).map(function(x){return x.l}).sort(function(x,y){return y.back.localeCompare(x.back)})[0];
+    var fu=pro&&pf&&proLast(c,pf)?function(){return kcFull(proCard,c,pf)}:kl?function(){return kcFull(loanCard,kl)}:null;
+    A('c'+c.id,c.name,(pro?'🧴 ':'💬 ')+(st.length>110?st.slice(0,110)+' …':st||'Nachfassen'),b,{full:fu,done:m?'data-act="hndone" data-m="'+(m[1]==='pmsg'?'p':'f')+'" data-f="'+(m[2]||'')+'" '+ID(c):'',open:'data-act="edit" '+ID(c),more:'<button type="button" class="lnk" data-act="resch" '+ID(c)+'>Termin verschieben</button><button type="button" class="lnk" data-act="chopt" '+ID(c)+'>Weitere Auswahl</button>'})};
   var late=L.over.concat(L.tod);late.filter(isPro).forEach(con);
-  hr(S.requests).forEach(function(r){var a=ID(r);A('r'+r.id,r.name,'🧳 Möchte '+(r.art?esc(kaEin(r)):'einen Koffer')+(r.way==='post'?' per Post':r.way==='hand'?', persönlich':''),!r.way?hBtn('Koffer verschickt','data-act="reqgo" data-m="post" '+a)+hBtn('Persönlich abgegeben','data-act="reqgo" data-m="hand" '+a):(r.way==='post'&&!r.contract?hBtn('Zum Koffervertrag','data-act="goreq" '+a):hBtn('Koffer vergeben','data-act="reqship" '+a)),{open:'data-act="goreq" '+a})});
+  hr(S.requests).forEach(function(r){var a=ID(r);A('r'+r.id,r.name,'🧳 Möchte '+(r.art?esc(kaEin(r)):'einen Koffer')+(r.way==='post'?' per Post':r.way==='hand'?', persönlich':''),!r.way?hBtn('Koffer verschickt','data-act="reqgo" data-m="post" '+a)+hBtn('Persönlich abgegeben','data-act="reqgo" data-m="hand" '+a):(r.way==='post'&&!r.contract?hBtn('Zum Koffervertrag','data-act="goreq" '+a):hBtn('Koffer vergeben','data-act="reqship" '+a)),{full:r.way?function(){return kcFull(reqCard,r)}:null,open:'data-act="goreq" '+a})});
   hq(S.psend).forEach(function(x){A('p'+x.id,x.name,'🧴 Pröbchen verschicken'+(x.sort?': '+x.sort:''),hBtn('Verschickt','data-act="pssent" '+ID(x)),{open:'data-act="gopro"'})});
   var tp8=tplById('t8'),tp9=tplById('t9');
   fuDue().forEach(function(x){var a=ID(x.c)+' data-o="'+x.o.id+'"';A('f'+x.o.id,x.c.name,'🛍️ Ist die Bestellung gut angekommen? '+(x.o.what||''),tp9?hWa('WhatsApp schreiben',x.c.phone,fill(tp9.text,x.c),'data-act="fudonewa" '+a):'',{done:'data-act="fudone" '+a,open:'data-act="edit" '+ID(x.c),more:'<button type="button" class="lnk" data-act="reschord" data-f="fu" '+a+'>Termin verschieben</button>'})});
@@ -1846,7 +1856,7 @@ function tdExtra(){var t=today(),nw=!!(S.profile&&S.profile.netw),l=(S.todos||[]
 function heuteQueue(o){
   var op=window._hOpen||'',row=function(x){var on=op===x.k;
     return '<div class="hr1'+(on?' on':'')+'"><button type="button" class="hrb" data-act="hngo" data-k="'+x.k+'" aria-expanded="'+on+'"><span><b>'+esc(x.n)+'</b><small>'+esc(x.w)+'</small></span><i>'+(on?'▴':'▾')+'</i></button>'+
-      (on?'<div class="hro">'+(x.b?'<div class="hnb">'+x.b+'</div>':'')+(x.done?'<button type="button" class="btn'+(x.b?'':' primary')+'" '+x.done+'>✓ Erledigt</button>':'')+'<div class="hn3">'+(x.more||'')+(x.open?'<button type="button" class="lnk" '+x.open+'>Ansehen</button>':'')+'</div></div>':'')+'</div>'};
+      (on?'<div class="hro">'+(x.b?'<div class="hnb">'+x.b+'</div>':'')+(x.done?'<button type="button" class="btn'+(x.b?'':' primary')+'" '+x.done+'>✓ Erledigt</button>':'')+'<div class="hn3">'+(x.more||'')+(x.open&&!x.full?'<button type="button" class="lnk" '+x.open+'>Ansehen</button>':'')+'</div></div>'+(x.full?'<div class="card kc open hfull"><p class="hft">Einzeln auswählen und notieren</p>'+x.full()+'</div>':''):'')+'</div>'};
   var grp=function(k,ti,l){if(!l.length)return '';window._hAll=window._hAll||{};var all=window._hAll[k]||l.length<=6,sh=all?l:l.slice(0,5);
     if(!all&&op&&!sh.some(function(x){return x.k===op})&&l.some(function(x){return x.k===op}))sh=sh.concat(l.filter(function(x){return x.k===op}));
     return '<h3 class="hnd">'+ti+' <em>'+l.length+'</em></h3><div class="hnl">'+sh.map(row).join('')+(l.length>6?'<button type="button" class="hna" data-act="hnall" data-k="'+k+'">'+(all?'Weniger anzeigen':'Alle '+l.length+' anzeigen')+'</button>':'')+'</div>'};
