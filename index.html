@@ -700,7 +700,7 @@ function weekCount(){
   S.contacts.forEach(function(c){c.log.forEach(function(l){if(l.k==='follow'&&l.d>=w)n++})});
   return n;
 }
-var APPV=590,_nvShown=false;
+var APPV=591,_nvShown=false;
 function checkNewVersion(){
   if(_nvShown||!window.fetch)return;
   try{fetch(location.href,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -4285,7 +4285,7 @@ function openKasse(id,type){
 }
 function vBestand(){var n=0;(S.stock||[]).forEach(function(x){n+=(+x.qty||0)});$('#top').innerHTML='<h1>Bestand</h1><p>'+n+' Stück · '+(S.stock||[]).length+' Produkte</p>';return bestHtml()}
 /* Nachrichten von Dany an alle im Team. Neue Nachrichten kommen mit dem nächsten App-Update. */
-var MSGS=[{"id": "m20261221", "d": "2026-12-21", "t": "Neu in der App 🎉", "x": "Huhu ihr Lieben, ab jetzt findet ihr hier unten unter „Nachrichten“ alle Neuigkeiten zur App. Neu sind zum Beispiel „Aufwärmen“ bei Networken, die eigene Kategorie im Bestand und die Anleitung zum Importieren eurer Handy-Kontakte unter „Mehr“. Wenn oben „Änderung wurde vorgenommen“ steht, tippt bitte auf „Jetzt aktualisieren“.\nLiebe Grüße, Dany"}];
+var MSGS=[{"id": "m20261229", "d": "2026-12-29", "t": "Neue Namensliste 🎉", "x": "Eure Namensliste sieht jetzt fast so aus wie in Google Sheets: schmal, übersichtlich und alles auf einen Blick.\n\nAuch das Hochladen ist einfacher geworden: Tippt auf „Mehr“ → „Namensliste einfügen“ und fügt dort eure Tabelle ein. Macht vorher bitte einmal eine Sicherung.\n\nAußerdem findet ihr hier unter „Nachrichten“ jetzt alle Textvorlagen, auch die Ghosting-Texte.\n\nEure Dany"},{"id": "m20261221", "d": "2026-12-21", "t": "Neu in der App 🎉", "x": "Huhu ihr Lieben, ab jetzt findet ihr hier unten unter „Nachrichten“ alle Neuigkeiten zur App. Neu sind zum Beispiel „Aufwärmen“ bei Networken, die eigene Kategorie im Bestand und die Anleitung zum Importieren eurer Handy-Kontakte unter „Mehr“. Wenn oben „Änderung wurde vorgenommen“ steht, tippt bitte auf „Jetzt aktualisieren“.\nLiebe Grüße, Dany"}];
 function msgUnread(){var r=S.msgRead||{};return MSGS.filter(function(m){return !r[m.id]}).length}
 function msgBadge(){var b=document.getElementById('msg_n');if(!b)return;var n=msgUnread();b.hidden=!n;b.textContent=n>9?'9+':String(n)}
 /* Alle Textvorlagen an einem Ort: eigene Vorlagen und die fertigen Texte aus den To-Dos. [Anfang der To-Do-Überschrift, Titel, Bereich, Anfang der Nachricht, falls davor eine Anleitung steht] */
