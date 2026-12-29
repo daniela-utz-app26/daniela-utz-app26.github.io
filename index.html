@@ -249,6 +249,16 @@ table.tbl{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100
 .ueb td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;vertical-align:top;height:34px}
 .ueb td button{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;width:100%;min-height:34px;padding:6px;background:none;border:0;text-align:left;font:inherit;color:inherit;overflow:hidden;overflow-wrap:anywhere;cursor:pointer}
 .ueb td.nm button{font-weight:700;font-size:14px}
+/* Namensliste wie in Google Sheets: eine schmale Zeile pro Person, Überschrift und Name bleiben stehen */
+.nlw{overflow:auto!important;max-height:calc(100vh - 170px);overscroll-behavior-x:contain;border-top:1px solid #9A9CA3;border-bottom:1px solid #9A9CA3}
+.nlw .ueb{background:#fff;min-width:0;border-top:0}
+.nlw .ueb th{height:22px;padding:0 6px!important;font-size:11.5px;line-height:22px}
+.nlw .ueb td{height:19px;vertical-align:middle;border-color:#CDCFD5;background:#fff}
+.nlw .ueb td button{display:block;height:19px;min-height:0;line-height:19px;padding:0 5px;margin:0;border-radius:0;font-size:12.5px;color:#1A1B1F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nlw .ueb td.nm button{font-size:12.5px;font-weight:500;height:auto;min-height:19px;line-height:15px;padding:2px 5px;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.nlw .ueb td.nm button>span{font-size:10px}
+body.nlwide #nl_list>.nlz{margin:0 0 6px!important}body.nlwide #nl_list>.nlz .chip{padding:4px 8px;min-height:32px}
+.nlw .ueb td.nm button small{display:inline!important;margin-left:5px}
 .ueb td.t-team{background:rgba(40,200,210,.30)}.ueb td.t-kunde{background:rgba(70,200,90,.28)}.ueb td.t-vip{background:rgba(181,56,110,.35)}.ueb td.t-bad{background:rgba(220,60,50,.22)}.ueb td.t-mag{background:rgba(220,60,220,.22)}
 .tbl td.t-team{background:rgba(40,200,210,.30)}
 .tbl td.t-kunde{background:rgba(70,200,90,.28)}
@@ -422,7 +432,7 @@ body.nlwide .ueb{border-radius:0;border-left:0;border-right:0}
 'use strict';
 var KEY='dranbleiben.v1';
 var TYPES={proebchen:'Pröbchen',interessent:'Business gesprochen',kontakt:'Kontakt',kunde:'Kunde',partner:'Teampartner'};
-var CATS=['Erstkontakt','Nachfassen','Pröbchen','Koffer','Kunde','Team','VIP-Gruppe'];
+var CATS=['Erstkontakt','Follower & Storys','Nachfassen','Ghosting-Texte','Pröbchen','Koffer','Kunde','Business','VIP-Gruppe','Team'];
 var DAYS=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 var MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 
@@ -547,6 +557,7 @@ function migrate(o){
   if(o.b1!==1&&o.templates){if(!o.templates.some(function(t){return t.id==='bz1'}))o.templates.push({id:'bz1',cat:'Nachfassen',title:'Business-Frage (Sprachnachricht)',text:BZ_TEXT});o.b1=1}
   if(o.b3!==1&&o.templates){o.templates.forEach(function(t){if(t.id==='bz1'){t.text=BZ_TEXT;t.title='Business-Frage (Sprachnachricht)'}});o.b3=1}
   if(o.b2!==1&&o.templates){o.templates.forEach(function(t){if(t.id==='bz1'&&/^Huhu \{Name\} .{0,3} Darf ich dich was fragen/.test(t.text))t.text=BZ_TEXT});o.b2=1}
+  if(o.bv1!==1&&o.templates){o.bv1=1;if(!o.templates.some(function(t){return t.id==='bv1'}))o.templates.push({id:'bv1',cat:'Business',title:'Infovideo: Schon Zeit gehabt?',text:'Huhu {Name} 🥰 Wollte mal kurz nachfragen, ob du schon Zeit hattest, dir das Infovideo anzuschauen? 🤗\nLG {Ich}'})}
   if(o.n1!==1&&o.templates){
     if(!o.templates.some(function(t){return t.id==='nw0'}))o.templates.push({id:'nw0',cat:'Nachfassen',title:'Networken: Gesprächsstarter',text:'Huhu {Name} 😊 Ich musste gerade an dich denken. Wie geht es dir? Was gibt es Neues bei dir?\n{Ich}'});
     if(!o.templates.some(function(t){return t.id==='nw1'}))o.templates.push({id:'nw1',cat:'Nachfassen',title:'Ghosting-Text 1',text:'Huhuuu! 😊\nHab ich was Falsches gesagt?\nWollte auf keinen Fall aufdringlich sein oder so. 😔\nFalls ja, tut es mir sehr leid.\n\nIch wünsche dir noch ein tolles Wochenende und ganz liebe Grüße!'});
@@ -556,6 +567,7 @@ function migrate(o){
   if(o.w1!==1){o.w1=1}
   if(o.bd1!==1&&o.templates){if(!o.templates.some(function(t){return t.id==='bd1'}))o.templates.push({id:'bd1',cat:'Kunde',title:'Geburtstag',text:'Liebe {Name}, alles Liebe und Gute zum Geburtstag! 🎂🎉 Ich wünsche dir einen wundervollen Tag, viel Gesundheit und Glück. Genieß deinen Tag! 🥰\nDeine {Ich}'});o.bd1=1}
   if(o.templates&&!o.templates.some(function(t){return t.id==='pz1'}))o.templates.push({id:'pz1',cat:'Kunde',title:'Zahlungserinnerung (Bestellung nicht bezahlt)',text:'Hallo {Name} 😊\nIch habe gesehen, dass die Bestellung vom {Datum} noch nicht bezahlt wurde. Das ist bestimmt bei dir untergegangen 🙈\nSoll ich dir nochmals die Daten kurz schicken? 💕\nLiebe Grüße\n{Ich} 🌸'});
+  if(o.nf1!==1&&o.templates){if(!o.templates.some(function(t){return t.id==='nf1'}))o.templates.push({id:'nf1',cat:'Nachfassen',title:'Nachfassen: Standardtext',text:'Huhu {Name} 🥰. Hoffe es geht dir gut ? Wollte mich nur mal kurz bei dir melden und nachfragen, wie es dir so geht 🤗\nLG {Ich}'});o.nf1=1}
   if(o.pzN!==1){(o.templates||[]).forEach(function(t){if(t.id==='pz1'&&t.text)t.text=t.text.replace(/(Liebe Grüße,?\s*)Dany/,'$1{Ich}')});o.pzN=1}
   o.st2=1;
   if(o.stWeg!==1){var SW=[126800718,203428148,295749719,306342615,327873199,327873200,365991838,379021027,420801228,533245504,797877728,885745155,944427303,1080119794,1089735865,1103574310,1231158053,1342096774,1390286550,1562799450,1625937263,1640632226,1673696076,1733216673,1900293212,2006308720,2082158225,2160250540,2202276725,2241639183,2258110347,2265922282,2327896015,2467641066,2645822488,2645822489,2677448015,2700147558,2803535392,2816172320,2825835183,2825835184,2825835186,2837038439,2957506073,3272233425,3287409784,3287409785,3365624865,3543374011,3629002594,3671038979,3691265484,3811067644,3816077540,3816077542,3816898011,3816898014,3817252805,4043901629,4070688757,4113936216,4113936218,4182099303,4183053455,4183209891];o.stock=(o.stock||[]).filter(function(x){if(!/^s2/.test(String(x.id)))return true;var t=x.name+'|'+(+x.qty||0),k=5381;for(var i=0;i<t.length;i++)k=(k*33+t.charCodeAt(i))%4294967296;return SW.indexOf(k)<0});o.stWeg=1}
@@ -647,6 +659,8 @@ function redoLast(){
   closeSheet();render();toast('Wiederhergestellt');
 }
 function byId(id){return S.contacts.filter(function(c){return c.id===id})[0]}
+var TPL_DEF={nf1:{id:'nf1',text:'Huhu {Name} 🥰. Hoffe es geht dir gut ? Wollte mich nur mal kurz bei dir melden und nachfragen, wie es dir so geht 🤗\nLG {Ich}'},t9:{id:'t9',text:'Huhu {Name} 🥰. Hoffe es geht dir gut ? Wollte mich nur mal kurz melden und nachfragen ob mit deiner letzten Bestellung alles soweit gepasst hat und du zufrieden bist ? 🤗\nLG {Ich}'},t8:{id:'t8',text:'Huhu {Name} 😊 Ich hoffe, dir geht es gut! Dein Duft müsste so langsam zur Neige gehen 🥰 Soll ich dir Nachschub bestellen?\nLG {Ich}'}};
+function tplOr(id){var t=tplById(id);return t&&String(t.text||'').trim()?t:TPL_DEF[id]}
 function tplById(id){return S.templates.filter(function(c){return c.id===id})[0]}
 
 /* ---------- Hilfen ---------- */
@@ -686,7 +700,7 @@ function weekCount(){
   S.contacts.forEach(function(c){c.log.forEach(function(l){if(l.k==='follow'&&l.d>=w)n++})});
   return n;
 }
-var APPV=579,_nvShown=false;
+var APPV=590,_nvShown=false;
 function checkNewVersion(){
   if(_nvShown||!window.fetch)return;
   try{fetch(location.href,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -733,7 +747,8 @@ function mainBtn(c,cls){
   if(!(c.next&&c.next<=today()))return '';
   return '<button class="'+cls+'" data-act="follow" data-id="'+c.id+'">Nachfassen</button>';
 }
-function statusLine(c){
+function statusLine(c){var g=ghLast(c),t=statusLine0(c);return g&&diff(g.d,today())<=60?(t&&t.indexOf('Ghosting')!==0?t+' · ':'')+'Ghosting-Text verschickt am '+short(g.d):t}
+function statusLine0(c){
   var pr=c.probes&&c.probes.length?c.probes[c.probes.length-1]:null;
   var lo=personKoffer(c).filter(function(x){return x.type==='loan'&&!x.l.back})[0];
   if(lo)return stripTags(kofferLine(c))||'Koffer ist unterwegs';
@@ -793,14 +808,61 @@ function crowSimple(c,kwd){
 }
 function addNote(c,k,txt){var cur=noteVal(c,NOTE_LABEL[k]);if(cur&&cur.indexOf(txt)>=0)return;setNoteVal(c,k,cur?cur+' | '+txt:txt)}
 function chSay(){var sv=$('#ch_say');return sv?String(sv.value||'').trim():''}
-function bizSay(c,lbl){var t=chSay();if(!t)return;c.biz.say=t;
+function bizSay(c,lbl){var t=chSay();if(!t)return;c.biz.say=bizJoin(c.biz.say,t);
   addNote(c,'biz',t);if(!c.log)c.log=[];c.log.unshift({d:today(),k:'note',t:'Business – '+lbl+': '+t})}
+/* ---------- Zwei Kontakte zu einer Person zusammenfügen (z. B. Instagram-Name und WhatsApp-Name) ---------- */
+function mgDo(aid,bid,f){
+  var a=byId(aid),b=bid?byId(bid):null;if(!a||b===a)return false;var on=[a.name],T=today();if(b)on.push(b.name);
+  var uniq=on.map(function(n){return S.contacts.filter(function(c){return nkey(c.name)===nkey(n)}).length===1});
+  if(b){
+    var bem=cellVal0(b,'bem');if(bem){var ab=cellVal0(a,'bem');if(ab.toLowerCase().indexOf(bem.toLowerCase())<0)setNoteVal(a,'bem',ab?ab+' · '+bem:bem)}
+    Object.keys(NOTE_LABEL).forEach(function(k){var v=noteVal(b,NOTE_LABEL[k]);if(v)v.split(' | ').forEach(function(p){if(p)addNote(a,k,p)})});
+    ['orders','probes','tests','gh','log'].forEach(function(k){if(b[k]&&b[k].length)a[k]=(a[k]||[]).concat(b[k])});
+    if(a.log)a.log.sort(function(x,y){return String(y.d||'').localeCompare(String(x.d||''))});['probes','tests','gh'].forEach(function(k){if(a[k])a[k].sort(function(x,y){return String(x.date||x.d||'').localeCompare(String(y.date||y.d||''))})});
+    if(b.biz){var ax=a.biz||{},bx=b.biz;if(!ax.state&&bx.state){a.biz=Object.assign({},bx,{say:ax.say||bx.say})}else a.biz=Object.assign({},bx,ax);var s1=ax.say||'',s2=bx.say||'';a.biz.say=s1&&s2&&s1.indexOf(s2)<0?s1+' | '+s2:s1||s2;if(ax.steps||bx.steps)a.biz.steps=Object.assign({},bx.steps,ax.steps)}
+    if(b.kHad)a.kHad=a.kHad?(a.kHad.indexOf(b.kHad)>=0?a.kHad:a.kHad+' | '+b.kHad):b.kHad;
+    if(b.kb&&!a.kb)a.kb=b.kb;if(b.warm){if(!a.warm)a.warm=b.warm;else if(b.warm.say&&String(a.warm.say||'').indexOf(b.warm.say)<0)a.warm.say=(a.warm.say?a.warm.say+' · ':'')+b.warm.say}
+    ['bd','address','ort','fb','insta'].forEach(function(k){if(!a[k]&&b[k])a[k]=b[k]});
+    if(!a.phone)a.phone=b.phone;else if(b.phone&&digits(b.phone)!==digits(a.phone))setNoteVal(a,'bem',(cellVal0(a,'bem')?cellVal0(a,'bem')+' · ':'')+'Zweite Nummer: '+b.phone);
+    a.vip=!!(a.vip||b.vip);if(a.vip)a.vipNo=false;else a.vipNo=!!(a.vipNo||b.vipNo);a.priv=!!(a.priv&&b.priv);
+    if(b.mk)a.mk=Object.assign({},b.mk,a.mk||{});['man','manx'].forEach(function(m){if(b[m]){a[m]=a[m]||{};Object.keys(b[m]).forEach(function(k){a[m][k]=(a[m][k]||[]).concat(b[m][k])})}});
+    if(b.next&&(!a.next||b.next<a.next)){a.next=b.next;a.why=b.why}
+    var rk={kontakt:0,proebchen:1,interessent:2,kunde:3,partner:4};if((rk[b.type]||0)>(rk[a.type]||0))a.type=b.type;
+    if(b.row&&(!a.row||b.row>a.row))a.row=b.row;
+  }
+  a.name=f.name;a.source=f.source;a.insta=f.insta;if(f.phone&&!a.phone)a.phone=f.phone;a.priv=false;
+  a.log=a.log||[];a.log.unshift({d:T,k:'note',t:b?'Zusammengefügt aus „'+on[0]+'“ und „'+on[1]+'“':'Name geändert, vorher „'+on[0]+'“'});
+  /* Koffer, Anfragen, Pröbchenanfragen, Notizen, Team und Networken mit umbenennen */
+  [S.loans,S.requests,S.psend,S.nb,S.team,(S.nw&&S.nw.list)].forEach(function(l){(l||[]).forEach(function(x){if(!x||typeof x.name!=='string')return;
+    if(x.cid===aid||(bid&&x.cid===bid)||(!x.cid&&on.some(function(n,i){return uniq[i]&&nkey(n)===nkey(x.name)})))x.name=f.name})});
+  if(b){S.contacts=S.contacts.filter(function(c){return c.id!==bid});S=JSON.parse(JSON.stringify(S).split('"'+bid+'"').join('"'+aid+'"'))}
+  lastPush=0;save();lastPush=0;return true}
+function openMerge(id){
+  var a=byId(id);if(!a)return;
+  openSheet(head('Kontakt zusammenfügen')+'<p class="hint" style="margin:0 0 12px">„'+esc(a.name)+'“ und ein anderer Kontakt sind dieselbe Person? Suche hier den anderen Namen, zum Beispiel den aus WhatsApp.</p><label class="field"><span>Anderer Name</span><input type="search" id="mg_q" autocomplete="off" placeholder="Name eintippen"></label><div id="mg_r" style="max-height:330px;overflow:auto"></div>');
+  var sh=[];$('#mg_q').addEventListener('input',function(){var v=this.value.trim(),q=ntok(v),bx=$('#mg_r');if(!q.length){bx.innerHTML='';return}
+    sh=nmHits(q,true).filter(function(c){return c.id!==id});bx.innerHTML=nmBtns(sh)+'<button type="button" class="btn small block" id="mg_new" style="margin-top:8px">Steht nicht in der Liste: Name „'+esc(v)+'“ nehmen</button>'});
+  $('#mg_r').addEventListener('click',function(e){if(e.target.closest('#mg_new')){openMerge2(id,{name:$('#mg_q').value.trim(),_book:1});return}var b=e.target.closest('button[data-i]');if(b)openMerge2(id,sh[+b.dataset.i])})}
+function openMerge2(id,b){
+  var a=byId(id);if(!a||!b)return;var full=ntok(b.name).length>=ntok(a.name).length?b:a,oth=full===a?b:a,src=[];
+  [a.source,b.source].forEach(function(x){if(x&&src.join(' ').toLowerCase().indexOf(x.toLowerCase())<0)src.push(x)});
+  var ig=a.insta||b.insta||(nkey(a.name)!==nkey(b.name)?oth.name:''),so=src.join(' | ');if(ig&&!/insta/i.test(so))so='Insta'+(so?' | '+so:'');if((a.phone||b.phone||b._book)&&!/whats/i.test(so))so+=(so?' und ':'')+'WhatsApp';
+  openSheet(head('Kontakt zusammenfügen')+'<p class="hint" style="margin:0 0 12px">Aus „'+esc(a.name)+'“ und „'+esc(b.name)+'“ wird eine Person. Alle Einträge von beiden bleiben erhalten. Prüfe noch kurz:</p>'+
+    '<label class="field"><span>Name in der Namensliste</span><input type="text" id="mg_n" value="'+esc(full.name)+'" autocomplete="off"></label><label class="field"><span>Kenne über</span><input type="text" id="mg_s" value="'+esc(so)+'" autocomplete="off"></label><label class="field"><span>Instagram-Name</span><input type="text" id="mg_i" value="'+esc(ig)+'" autocomplete="off" autocapitalize="off"></label>'+
+    '<div class="actions" style="margin:0"><button type="button" class="btn primary" id="mg_ok">Zusammenfügen</button><button type="button" class="btn" id="mg_b">Zurück</button></div><p class="hint" style="margin-top:8px">Passt etwas nicht, tippe danach gleich auf den Rückgängig-Pfeil.</p>');
+  $('#mg_b').addEventListener('click',function(){openMerge(id)});
+  $('#mg_ok').addEventListener('click',function(){var n=$('#mg_n').value.trim();if(!n){toast('Bitte einen Namen eintragen');return}
+    if(mgDo(id,b._book?null:b.id,{name:n,source:$('#mg_s').value.trim(),insta:$('#mg_i').value.trim(),phone:b._book?b.phone||'':''})){closeSheet();render();toast('Zusammengefügt: '+n)}})}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-mg]');if(b)openMerge(b.dataset.mg)});
 function openChoice(id){
   var c=byId(id);if(!c)return;
   openSheet(head(esc(first(c.name)))+'<p class="meta" style="margin:0 0 10px">Was ist mit dieser Person?</p><label class="field" style="margin:0 0 10px"><span>Was hat die Person gesagt? (kommt in die Namensliste)</span><textarea id="ch_say" style="min-height:70px" placeholder="z. B. hat keine Zeit, möchte erst nach Weihnachten darüber nachdenken"></textarea></label><div style="display:grid;gap:8px" id="ch_o">'+
     '<button type="button" class="btn block" data-o="ord">Bestellung erfolgt</button>'+
     '<button type="button" class="btn block" data-o="nord">Bestellung nicht erfolgt</button>'+
     '<button type="button" class="btn block" data-o="fb">Feedback erhalten</button>'+
+    (vipIn(c)?'':'<button type="button" class="btn block" data-act="vipin" data-id="'+id+'">💗 Ist schon in der VIP-Gruppe</button>')+
+    '<button type="button" class="btn block" data-mg="'+id+'">🔗 Mit anderem Kontakt zusammenfügen</button>'+
+    '<button type="button" class="btn block" data-o="gh">👻 Ghosting-Text schicken</button>'+
     '<button type="button" class="btn block" data-o="pot">Potenzieller Teampartner</button>'+
     '<button type="button" class="btn block" data-o="bi">Interesse am Business</button>'+
     '<button type="button" class="btn block" data-o="bn">Kein Interesse am Business</button>'+
@@ -810,11 +872,12 @@ function openChoice(id){
   $('#ch_o').addEventListener('click',function(e){var b=e.target.closest('button[data-o]');if(!b)return;var o=b.dataset.o,msg='Gespeichert';
     if(o==='ord'){closeSheet();openOrders(id);return}
     if(o==='res'){closeSheet();openResch(id);return}
+    if(o==='gh'){openGh(id);return}
     if(!c.log)c.log=[];if(!c.mk)c.mk={};
     if(o==='adv'){if(chSay())addNote(c,'bera',chSay());c.type='partner';c.next=null;c.why='';c.mk.t=true;c.log.unshift({d:today(),k:'note',t:'Hat sich als Beraterin angemeldet'});msg='Als Teampartner eingetragen'}
-    else if(o==='pot'){if(c.biz&&(c.biz.state==='nein'||c.biz.state==='bermir'))c.biz={state:'',date:today(),say:c.biz.say};c.mk.t=true;if(chSay()){c.biz=c.biz||{state:'',date:today()};bizSay(c,'Potenzieller Teampartner')}c.log.unshift({d:today(),k:'note',t:'Potenzieller Teampartner'});msg='Steht jetzt im Reiter „Networken“'}
-    else if(o==='bn'){c.biz={state:'nein',date:today()};bizSay(c,'Nein');c.mk.t=false;c.next=null;c.why='';c.log.unshift({d:today(),k:'note',t:'Kein Interesse am Business'});msg='Unter „Nein zum Business“ eingetragen'}
-    else if(o==='bi'){c.biz={state:'ja',date:today()};bizSay(c,'Interesse');c.mk.t=true;c.next=addDays(today(),2);c.log.unshift({d:today(),k:'note',t:'Interesse am Business'});msg='Interesse eingetragen. Nachfassen in 2 Tagen'}
+    else if(o==='pot'){if(c.biz&&(c.biz.state==='nein'||c.biz.state==='bermir'))c.biz=Object.assign({},c.biz,{state:'',date:today()});c.mk.t=true;if(chSay()){c.biz=c.biz||{state:'',date:today()};bizSay(c,'Potenzieller Teampartner')}c.log.unshift({d:today(),k:'note',t:'Potenzieller Teampartner'});msg='Steht jetzt im Reiter „Networken“'}
+    else if(o==='bn'){c.biz=Object.assign({},c.biz||{},{state:'nein',date:today()});delete c.biz.ask;bizSay(c,'Nein');c.mk.t=false;c.next=null;c.why='';c.log.unshift({d:today(),k:'note',t:'Kein Interesse am Business'});msg='Unter „Nein zum Business“ eingetragen'}
+    else if(o==='bi'){c.biz=Object.assign({},c.biz||{},{state:'ja',date:today()});bizSay(c,'Interesse');c.mk.t=true;c.next=addDays(today(),2);c.log.unshift({d:today(),k:'note',t:'Interesse am Business'});msg='Interesse eingetragen. Nachfassen in 2 Tagen'}
     else if(o==='nord'){if(chSay())addNote(c,'best',chSay());c.next=null;c.why='';c.log.unshift({d:today(),k:'note',t:'Bestellung nicht erfolgt'});msg='Aus „Heute“ entfernt'}
     else if(o==='fb'){if(chSay())addNote(c,'nach',chSay());c.next=null;c.why='';c.log.unshift({d:today(),k:'note',t:'Feedback erhalten'});msg='Feedback eingetragen. Aus „Heute“ entfernt'}
     save();closeSheet();render();toast(msg)});
@@ -864,7 +927,11 @@ function loanSteps(l){
 function pendingSteps(l){var t=today(),h=new Date().getHours();return loanSteps(l).filter(function(x){return (x.date<t||(x.date===t&&!(x.eve&&h<18)))&&!(l.done&&l.done[x.k])})}
 function arrDue(l){return loanMode(l)==='post'&&!l.recv&&!l.back&&l.sent&&diff(l.sent,today())>=3&&!(l.done&&l.done.arr)}
 /* Koffer zurück: Frage nach der VIP-Gruppe, bis gefragt wurde. Pro Person nur beim letzten Koffer */
-function vipSt(l){var c=loanContact(l);return c&&c.vip?'in':c&&c.vipNo?'no':l.done&&l.done.vip?'ask':''}
+/* Einmal „schon drin“, nie wieder fragen: gilt für Koffer, Pröbchen und Heute */
+function vipIn(c){if(!c)return false;if(c.vip)return true;var v=noteVal(c,'VIP-Gruppe');return !c.vipNo&&/\b(drin|dabei|mitglied|in der (vip[- ]?)?gruppe)\b/i.test(v)&&!/nicht|nein|noch|kein|möchte|will/i.test(v)}
+function vipInBtn(cid){return '<button type="button" class="btn small" data-act="vipin" data-id="'+cid+'">Schon drin</button>'}
+function vipBtns(a,b){return '<span style="display:flex;flex-direction:column;gap:6px;flex:none">'+a+b+'</span>'}
+function vipSt(l){var c=loanContact(l);return vipIn(c)?'in':c&&c.vipNo?'no':l.done&&l.done.vip?'ask':''}
 function vipDue(l){if(!l.back||vipSt(l)||l.back>today()||diff(l.back,today())>14)return false;var k=nkey(loanName(l));
   return !S.loans.some(function(x){return x!==l&&nkey(loanName(x))===k&&(!x.back||x.back>l.back||(x.back===l.back&&S.loans.indexOf(x)>S.loans.indexOf(l)))})}
 function vipSet(l,v){var c=loanContact(l);if(!l.done)l.done={};if(!l.doneAt)l.doneAt={};if(!l.done.vip){l.done.vip=true;l.doneAt.vip=today()}
@@ -909,7 +976,7 @@ function loanList(l){
 }
 function personKoffer(c){
   var out=[];
-  S.requests.forEach(function(r){if(nkey(r.name)===nkey(c.name))out.push({type:'req',r:r})});
+  S.requests.forEach(function(r){if(r.cid===c.id||nkey(r.name)===nkey(c.name))out.push({type:'req',r:r})});
   S.loans.forEach(function(l){if(l.cid===c.id||nkey(l.name||'')===nkey(c.name))out.push({type:'loan',l:l})});
   return out;
 }
@@ -1055,20 +1122,20 @@ function loanCard(l){
     row(post?'Koffer erhalten':'Koffer zurückgebracht','Zurück am '+short(l.back),true,'',false,true,'data-act="loanunback" data-id="'+l.id+'"');
     row('Bestellung',l.ordSt?(l.ordSt==='yes'?'Abgegeben: '+esc(l.order||'siehe Foto'):'Keine Bestellung'+(l.noReason?': '+esc(l.noReason):'')):'Abgegeben oder keine Bestellung?',!!l.ordSt,B('loanorder','','Eintragen'),false,true,'data-act="loanorder" data-id="'+l.id+'"');
   }
-  if(c0&&(l.back||d.biz)){var bz=(c0.biz&&c0.biz.state)||'',bd1=!!bz&&bz!=='offen',by=c0.biz&&c0.biz.say;
-    rows.push(stepRow('Business: Interesse?',([bz?bizLbl(bz):''].concat(bziTxt(c0.biz)).filter(Boolean).map(esc).join(' · ')||'Noch nichts eingetragen')+(by?' · '+esc(by.length>60?by.slice(0,60)+'…':by):''),bd1?'done':(l.back&&!curSet?'cur':''),'<button class="btn small" data-act="bizans" data-id="'+c0.id+'">'+(bd1?'Ändern':'Eintragen')+'</button>','data-act="bizans" data-id="'+c0.id+'"'));if(!bd1&&l.back)curSet=true}
+  if(c0){var bz=(c0.biz&&c0.biz.state)||'',bd1=!!bz&&bz!=='offen',by=c0.biz&&c0.biz.say;
+    rows.push(stepRow('Business: Interesse?',([bz?bizLbl(bz):''].concat(bziTxt(c0.biz)).filter(Boolean).map(esc).join(' · ')||'Noch nichts eingetragen')+(by?' · '+esc(by):''),bd1?'done':(l.back&&!curSet?'cur':''),'<button class="btn small" data-act="bizans" data-id="'+c0.id+'">'+(bd1?'Ändern':'Eintragen')+'</button>','data-act="bizans" data-id="'+c0.id+'"'));if(!bd1&&l.back)curSet=true}
   if(l.recv||l.back){var vs=vipSt(l),va=vs==='in'||vs==='no';
-    rows.push(stepRow('In die VIP-Gruppe eingeladen',vs==='in'?'Ist dabei':vs==='no'?'Möchte nicht':vs==='ask'?'Am '+short(l.doneAt&&l.doneAt.vip||today())+' · Antwort offen':(l.back?'Als Sprachnachricht fragen':'Sobald der Koffer zurück ist, oder schon vorher'),vs?'done':(l.back&&!curSet?'cur':''),va?'':'<button class="btn small'+(!vs&&l.back&&!curSet?' primary':'')+'" data-act="vipask"'+id+'>'+(vs?'Antwort':'Nachricht')+'</button>',va?'data-act="noop"':T('vip')))}
+    rows.push(stepRow('In die VIP-Gruppe eingeladen',vs==='in'?'Ist dabei':vs==='no'?'Möchte nicht':vs==='ask'?'Am '+short(l.doneAt&&l.doneAt.vip||today())+' · Antwort offen':(l.back?'Als Sprachnachricht fragen':'Sobald der Koffer zurück ist, oder schon vorher'),vs?'done':(l.back&&!curSet?'cur':''),va?(vs==='in'&&c0&&c0.vip?'<button type="button" class="lnk" data-act="vipoff" data-id="'+c0.id+'">Ändern</button>':''):vipBtns('<button class="btn small'+(!vs&&l.back&&!curSet?' primary':'')+'" data-act="vipask"'+id+'>'+(vs?'Antwort':'Nachricht')+'</button>',c0?vipInBtn(c0.id):''),va?'data-act="noop"':T('vip')))}
   var steps=rows.length?'<ol class="steps">'+rows.join('')+'</ol>':'';
   var isOpen=!!openCards[l.id],nx=rows.length&&curLabel?curLabel:'';
   if(tab==='koffer'||tab==='heute'){var g0=loanGroup(l),cid0=c0?c0.id:l.id;
     var ar=kxArr[l.id]&&l.recv&&!l.back;
     return kcCard(l.id,loanName(l),(l.art&&(tab==='heute'||l.art==='Sonstiges')?esc(kaName(l))+' · ':'')+(ar?'✓ angekommen '+esc(sd(l.recv))+' · '+loanLine(l).replace(/^\S+ /,''):loanLine(l)),(i.k==='over'?'over':(g0==='now'?'hot':''))+(ar?' arr':''),loanBtns(l),
       steps+'<div class="kcd">'+(l.art?'<p class="meta"><b style="color:var(--ink)">Art:</b> '+esc(kaName(l))+'</p>':'')+(l.label?'<p class="meta"><b style="color:var(--ink)">Koffer:</b> '+esc(l.label)+'</p>':'')+'<p class="meta">'+dates+'</p>'+retTxt+trTxt+ordTxt+(l.note?'<p class="meta clamp">'+esc(l.note)+'</p>':'')+
-      '<p class="meta"><button class="lnk" data-act="nwcard" data-id="'+cid0+'">Business-Verlauf'+(bizSum(cid0)?': '+esc(bizSum(cid0)):' eintragen')+'</button></p>'+kxAddr(l.address||(c0||{}).address)+(l.back?'<div class="actions" style="margin:8px 0 0"><button class="btn small" data-act="loanorder" data-id="'+l.id+'">'+(l.ordSt||l.fb?'Bestellung / Feedback ändern':'Bestellung / Feedback eintragen')+'</button></div>':'')+'</div>'+footLinks('loanedit','l',l.id,nlLink(loanName(l),(c0||{}).id)))}
+      (c0?'':'<p class="meta"><button class="lnk" data-act="nwcard" data-id="'+cid0+'">Business'+(bizSum(cid0)?': '+esc(bizSum(cid0)):' eintragen')+'</button></p>')+kxAddr(l.address||(c0||{}).address)+(l.back?'<div class="actions" style="margin:8px 0 0"><button class="btn small" data-act="loanorder" data-id="'+l.id+'">'+(l.ordSt||l.fb?'Bestellung / Feedback ändern':'Bestellung / Feedback eintragen')+'</button></div>':'')+'</div>'+footLinks('loanedit','l',l.id,nlLink(loanName(l),(c0||{}).id)))}
   var lc=loanContact(l),lt=lc?cTags(lc)[0]:'';return '<article class="card fold t'+(lt||'f')+(i.k==='over'?' over':'')+(isOpen?' open':'')+'"><div class="row hd" data-act="tog" data-id="'+l.id+'"><span class="name">'+esc(loanName(l))+'</span>'+
     '<div class="badges">'+(isOpen&&l.label?'<span class="badge">'+esc(l.label)+'</span>':'')+'<span class="badge">'+(post?'Verschickt':'Persönlich')+'</span><span class="arrow"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></span></div></div>'+
-    (isOpen?'<p class="meta"><span class="due '+i.k+'">'+i.t+'</span></p><p class="meta">'+dates+'</p>'+addrLine(l.address||(loanContact(l)||{}).address)+trTxt+retTxt+'<p class="meta"><button class="lnk" data-act="nwcard" data-id="'+(loanContact(l)?loanContact(l).id:l.id)+'">Business-Verlauf'+(bizSum(loanContact(l)?loanContact(l).id:l.id)?': '+esc(bizSum(loanContact(l)?loanContact(l).id:l.id)):' eintragen')+'</button></p>'+ordTxt+
+    (isOpen?'<p class="meta"><span class="due '+i.k+'">'+i.t+'</span></p><p class="meta">'+dates+'</p>'+addrLine(l.address||(loanContact(l)||{}).address)+trTxt+retTxt+'<p class="meta"><button class="lnk" data-act="nwcard" data-id="'+(loanContact(l)?loanContact(l).id:l.id)+'">Business'+(bizSum(loanContact(l)?loanContact(l).id:l.id)?': '+esc(bizSum(loanContact(l)?loanContact(l).id:l.id)):' eintragen')+'</button></p>'+ordTxt+
     (l.note?'<p class="meta clamp">'+esc(l.note)+'</p>':'')+steps+footLinks('loanedit','l',l.id,nlLink(loanName(l),(loanContact(l)||{}).id)):
     (nx?'<p class="nxt">'+esc(nx)+'<small class="'+(i.k==='over'?'over':'')+'">'+(curSub?curSub+' · ':'')+i.t+'</small></p>':'<p class="nxt only"><small>'+i.t+'</small></p>')+
     ((post&&!l.recv&&!l.back)?'<div class="actions" style="margin:8px 0 0"><button class="btn primary" data-act="loanrecv" data-id="'+l.id+'">Koffer angekommen</button></div>':'')+(l.back?'<div class="actions" style="margin:8px 0 0"><button class="btn small'+(l.ordSt?'':' primary')+'" data-act="loanorder" data-id="'+l.id+'">'+(l.ordSt||l.fb?'Bestellung / Feedback ändern':'Bestellung / Feedback eintragen')+'</button></div>':''))+'</article>';
@@ -1103,7 +1170,7 @@ function openGpText(id,k){
   $('#m_copy').addEventListener('click',function(){copy(msg.value)});
   $('#m_ok').addEventListener('click',function(){gpSet(l,k,true);save();closeSheet();render()});
 }
-function bizToList(c,note,d){if(!c)return;if(!c.biz||!c.biz.state)c.biz={state:'offen',date:d||today()};
+function bizToList(c,note,d){if(!c)return;if(!c.biz||!c.biz.state)c.biz=Object.assign({},c.biz||{},{state:'offen',date:d||today()});
   note=String(note||'').replace(/\s+/g,' ').trim();if(!note)return;addNote(c,'biz',note)}
 function gpSet(l,k,on){
   if(k==='biz'){if(!l.done)l.done={};l.done.biz=on;if(!l.doneAt)l.doneAt={};l.doneAt.biz=on?today():null;if(on)bizToList(loanContact(l),l.note,today());return}
@@ -1390,7 +1457,7 @@ function openOrder(id,fromBack){
       '<p class="hint">Der Text kommt in die Bestellübersicht (Spalte Bestellung).</p>':
       '<label class="field"><span>Begründung</span><textarea id="b_why" style="min-height:90px" placeholder="z. B. noch unentschlossen, möchte erst überlegen, zu teuer">'+esc(l.noReason||'')+'</textarea></label>'+
       '<p class="hint">Die Begründung kommt in die Bestellübersicht (Spalte Bestellung).</p>')+
-    (st?'<label class="field"><span>Feedback der Person (optional)</span><textarea id="b_fb" style="min-height:70px" placeholder="z. B. Düfte gefallen ihr, Preis war zu hoch">'+esc(l.fb||'')+'</textarea></label>':'')+
+    (st?'<label class="field"><span>Feedback der Person (optional)</span><textarea id="b_fb" style="min-height:70px" placeholder="z. B. Düfte gefallen ihr, Preis war zu hoch">'+esc(l.fb||'')+'</textarea></label>'+waPull('b_fb',loanContact(l)||l,'order',id):'')+
     (st?'<label class="field"><span>Erinnerung: Nachfassen am (optional)</span><input type="date" id="b_fu" value="'+esc(fu)+'"></label><p class="hint" style="margin-top:-4px">Wenn du hier ein Datum einträgst, erscheint die Person an diesem Tag bei „Heute“. Ohne Datum: morgen.</p>':'')+
     '<div class="actions" style="margin:8px 0 0"><button class="btn primary" id="b_save">Speichern</button></div>';
   }
@@ -1444,7 +1511,7 @@ function openKb(cid){
       '<div class="chips" style="margin:8px 0 12px"><button class="chip'+(st==='yes'?' on':'')+'" data-o="yes">Bestellung abgegeben</button><button class="chip'+(st==='no'?' on':'')+'" data-o="no">Keine Bestellung</button></div>'+
       (st==='yes'?srcHtml('kp')+'<label class="field"><span>Was wurde bestellt?</span><textarea id="kb_o" style="min-height:80px">'+esc(k.order||'')+'</textarea></label>'+payFields(ordById(c,k.ordId),'kp'):'')+
       (st==='no'?'<label class="field"><span>Begründung</span><textarea id="kb_w" style="min-height:80px">'+esc(k.why||'')+'</textarea></label>':'')+
-      '<label class="field"><span>Feedback der Person (optional)</span><textarea id="kb_f" style="min-height:70px">'+esc(k.fb||'')+'</textarea></label>'+
+      '<label class="field"><span>Feedback der Person (optional)</span><textarea id="kb_f" style="min-height:70px">'+esc(k.fb||'')+'</textarea></label>'+waPull('kb_f',c,'kb',cid)+
       '<div class="actions" style="margin:8px 0 0"><button class="btn primary" id="kb_s">Speichern</button></div>');
     $('#sheet').querySelectorAll('[data-o]').forEach(function(x){x.addEventListener('click',function(){keep();st=x.dataset.o;draw()})});
     srcMount('kp',sr,'kb_o');
@@ -1483,6 +1550,15 @@ function proLast(c,f){
 }
 function proDue(c,f){var p=proLast(c,f);return p&&p.re?p.re:(p&&p.date?addDays(p.date,probeDays()):today())}
 function proOpenCount(f){return S.contacts.filter(function(c){var p=proLast(c,f);return p&&!p.fb}).length}
+/* Pröbchen erst später angekommen: Tag der Ankunft und Tag zum Nachfragen frei wählbar */
+function openProGot(cid,f){
+  f=f==='tests'?'tests':'probes';var c=byId(cid),p=c&&proLast(c,f);if(!p)return;var NM=f==='tests'?'Testpaket':'Pröbchen',w=probeDays(),opt=[3,5,7,10,14];if(opt.indexOf(w)<0){opt.push(w);opt.sort(function(a,b){return a-b})}
+  openSheet(head(NM+' angekommen: '+esc(first(c.name)))+'<p class="hint" style="margin:-4px 0 12px">Verschickt am '+short(p.date)+(p.asked?' · nachgefragt am '+short(p.asked):'')+'</p><label class="field"><span>Angekommen am</span><input type="date" id="pg_d" value="'+(p.got||today())+'" max="'+today()+'"></label>'+
+    '<p class="eyebrow">Wann möchtest du nachfragen?</p><div class="chips" id="pg_w" style="flex-wrap:wrap;margin:0 0 10px">'+opt.map(function(n){return '<button type="button" class="chip'+(n===w?' on':'')+'" data-w="'+n+'">'+n+' Tage danach</button>'}).join('')+'<button type="button" class="chip" data-w="d">Anderer Tag</button></div><input type="date" id="pg_n" min="'+today()+'" hidden style="margin:0 0 10px"><p id="pg_t" style="margin:0 0 14px;font-weight:700"></p><button type="button" class="btn primary block" id="pg_s">Speichern</button>');
+  var due=function(){if(w==='d')return $('#pg_n').value||today();var d=addDays($('#pg_d').value||today(),w);return d<today()?today():d},dr=function(){$('#pg_t').textContent='Erinnerung am '+short(due())};
+  $('#pg_w').addEventListener('click',function(e){var b=e.target.closest('[data-w]');if(!b)return;if(b.dataset.w==='d'){$('#pg_n').value=due();$('#pg_n').hidden=false;w='d'}else{w=+b.dataset.w;$('#pg_n').hidden=true}Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});dr()});
+  $('#pg_d').addEventListener('change',dr);$('#pg_n').addEventListener('change',dr);dr();
+  $('#pg_s').addEventListener('click',function(){var d=due();p.got=$('#pg_d').value||today();p.re=d;p.asked=null;c.next=d;c.why=NM+'-Follow-up';c.log=c.log||[];c.log.unshift({d:today(),k:'note',t:NM+' angekommen am '+short(p.got)+', nachfragen am '+short(d)});delete kxPl[f+':'+c.id];save();closeSheet();render();toast('Gespeichert. Erinnerung am '+short(d))})}
 function proCard(c,f){
   f=f||'probes';var NM=f==='tests'?'Testpaket':'Pröbchen';
   var p=proLast(c,f),id=' data-id="'+c.id+'" data-f="'+f+'"',due=proDue(c,f),dd=diff(today(),due);
@@ -1490,8 +1566,9 @@ function proCard(c,f){
   var dueTxt=p.fb?'Feedback erhalten am '+short(p.fb):(dd<0?'Feedback überfällig seit '+(-dd)+(dd===-1?' Tag':' Tagen'):(dd===0?'Feedback heute abfragen':'Feedback ab '+short(due)));
   var nxt=p.fb?'':(p.asked?'Auf Antwort warten bzw. Feedback eintragen':'Feedback abfragen');
   var rows=stepRow(NM+' verschickt',sd(p.date)+(p.sort?' · '+esc(p.sort):''),'done','<button class="btn small" data-act="pnums"'+id+'>'+(f==='tests'?'Inhalt ändern':'Nummern ändern')+'</button>','data-act="noop"')+
+    (p.fb&&!p.got?'':stepRow(NM+' angekommen',p.got?'Am '+short(p.got):'Kam es später an? Dann verschiebt sich das Nachfragen',p.got?'done':'','<button class="btn small" data-act="pgot"'+id+'>'+(p.got?'Ändern':'Angekommen')+'</button>','data-act="pgot"'+id))+
     stepRow('Follow-up'+((p.n||1)>1?' ('+(p.n)+'. Mal)':''),p.asked?'Am '+short(p.asked):(dd<=0?'Jetzt fällig':'Ab '+short(due)),p.asked?'done':(dd<=0?'cur':''),p.fb?'':(p.asked?'<button class="btn small" data-act="pagain"'+id+'>Noch nicht getestet</button>':'<button class="btn small'+(dd<=0?' primary':'')+'" data-act="pmsg"'+id+'>Nachricht</button>'),'data-act="ptick" data-k="asked"'+id)+
-    (f==='probes'&&!c.vip?stepRow('In VIP-Gruppe eingeladen',p.vip?'Am '+short(p.vip):(dd<=0?'Jetzt, parallel zum Nachfragen':'Ab '+short(due)),p.vip?'done':(dd<=0?'cur':''),p.vip?'':'<button class="btn small" data-act="ptick" data-k="vip"'+id+'>Eingeladen</button>','data-act="ptick" data-k="vip"'+id):'')+
+    (f==='probes'&&(vipIn(c)||c.vipNo)?stepRow('VIP-Gruppe',vipIn(c)?'Ist schon drin':'Möchte nicht','done',c.vip||c.vipNo?'<button type="button" class="lnk" data-act="vipoff" data-id="'+c.id+'">Ändern</button>':'','data-act="noop"'):f==='probes'?stepRow('In VIP-Gruppe eingeladen',p.vip?'Am '+short(p.vip):(dd<=0?'Jetzt, parallel zum Nachfragen':'Ab '+short(due)),p.vip?'done':(dd<=0?'cur':''),vipBtns(p.vip?'':'<button class="btn small" data-act="ptick" data-k="vip"'+id+'>Eingeladen</button>',vipInBtn(c.id)),'data-act="ptick" data-k="vip"'+id):'')+
     stepRow('Feedback erhalten',p.fb?'Am '+short(p.fb)+(p.kof==='loan'?' · Koffer ausleihen':(p.kof==='no'?' · Kein Koffer vorerst':''))+(p.fbText?' · '+esc(p.fbText.length>60?p.fbText.slice(0,60)+'…':p.fbText):''):'Sobald sie geantwortet hat',p.fb?'done':(p.asked?'cur':''),'<button class="btn small'+(!p.fb&&p.asked?' primary':'')+'" data-act="pfb"'+id+'>'+(p.fb?'Ändern':'Feedback eintragen')+'</button>','data-act="ptick" data-k="fb"'+id);
   var key='pc'+c.id+f,isO=!!openCards[key],arrow='<span class="arrow"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></span>';
   var ln=p.fb?'Feedback vom '+sd(p.fb):(p.asked?'gefragt '+sd(p.asked):(dd<0?'seit '+(-dd)+(dd===-1?' Tag':' Tagen')+' fällig':(dd===0?'heute nachfragen':'nachfragen ab '+sd(due))));
@@ -1626,13 +1703,26 @@ function openProMulti(){
   }
   draw('');
 }
+/* Antwort aus WhatsApp holen: Knopf öffnet den Chat der Person, danach hier einfügen. Falls das Handy die App dabei neu lädt, geht das Fenster wieder auf */
+function waPull(ta,c,k,id,f){var a='data-ta="'+ta+'" data-k="'+k+'" data-id="'+esc(id)+'" data-f="'+(f||'')+'"',st='flex:1;min-width:0;text-align:center';
+  return '<div style="display:flex;gap:8px;margin:-6px 0 14px">'+(c&&c.phone?'<a class="btn small wa" style="'+st+'" target="_blank" rel="noopener" href="'+esc(waUrl(c.phone,''))+'" data-wap '+a+'>Von WhatsApp kopieren</a>':'<button type="button" class="btn small" style="'+st+'" data-wapno>Von WhatsApp kopieren</button>')+'<button type="button" class="btn small" style="'+st+'" data-waput="'+ta+'">📋 Hier einfügen</button></div>'}
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-wap],[data-wapno],[data-waput]');if(!t)return;
+  if(t.hasAttribute('data-wapno')){toast('Bei dieser Person fehlt noch die Handynummer');return}
+  if(t.hasAttribute('data-wap')){var x=document.getElementById(t.dataset.ta);try{localStorage.setItem('dr.wap',JSON.stringify({t:Date.now(),ta:t.dataset.ta,k:t.dataset.k,id:t.dataset.id,f:t.dataset.f,v:x?x.value:''}))}catch(z){}return}
+  var ta=document.getElementById(t.dataset.waput);if(!ta)return;
+  var no=function(){ta.focus();toast('Lange ins Feld drücken und „Einfügen“ wählen')};
+  try{navigator.clipboard.readText().then(function(x){x=String(x||'').trim();if(!x){no();return}ta.value=ta.value.trim()?ta.value.trim()+'\n'+x:x;ta.dispatchEvent(new Event('input',{bubbles:true}));toast('Eingefügt. Jetzt noch speichern')},no)}catch(z){no()}});
+function waBack(){var p;try{p=JSON.parse(localStorage.getItem('dr.wap')||'null');localStorage.removeItem('dr.wap')}catch(e){}
+  if(!p||Date.now()-p.t>20*60000||!$('#overlay').hidden)return;
+  try{({pfb:function(){openProFb(p.id,p.f||'probes')},order:function(){openOrder(p.id)},kb:function(){openKb(p.id)},follow:function(){openFollow(p.id)},biz:function(){openBizAns(p.id)}})[p.k]();var x=document.getElementById(p.ta);if(x){x.value=p.v||'';x.scrollIntoView({block:'center'})}}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&!$('#overlay').hidden)try{localStorage.removeItem('dr.wap')}catch(e){}});
 function openProFb(id,f){
   f=f||'probes';var c=byId(id),p=c&&proLast(c,f);if(!p)return;
   var kof=p.kof||'';
   function draw(){
     var t=($('#fb_t')||{}).value;if(t===undefined)t=p.fbText||'';
     openSheet(head('Feedback: '+esc(first(c.name)))+
-      '<label class="field"><span>Was hat sie gesagt? Welcher Duft hat gefallen?</span><textarea id="fb_t" style="min-height:110px" placeholder="z. B. Duft 148 gefällt ihr sehr gut">'+esc(t)+'</textarea></label>'+
+      '<label class="field"><span>Was hat sie gesagt? Welcher Duft hat gefallen?</span><textarea id="fb_t" style="min-height:110px" placeholder="z. B. Duft 148 gefällt ihr sehr gut">'+esc(t)+'</textarea></label>'+waPull('fb_t',c,'pfb',id,f)+
       '<p class="eyebrow" style="margin:6px 0 6px">Wie geht es weiter?</p><div class="chips" style="margin:0 0 12px"><button type="button" class="chip'+(kof==='loan'?' on':'')+'" data-v="loan">Koffer ausleihen</button><button type="button" class="chip'+(kof==='no'?' on':'')+'" data-v="no">Kein Koffer vorerst</button></div>'+
       (kof==='loan'?'<p class="hint">Sie kommt bei Kofferanfragen auf die Liste.</p>':(kof==='no'?'<p class="hint">In 3 Monaten erinnert dich die App wieder.</p>':''))+
       '<div class="actions"><button class="btn primary" id="fb_s">Speichern</button></div>');
@@ -1784,7 +1874,7 @@ function fixNext(){
   S.contacts.forEach(function(c){
     var pr=c.probes&&c.probes.length?c.probes[c.probes.length-1]:null;
     if(pr&&pr.date&&!pr.fb&&!pr.asked&&!pr.fromList&&c.next&&/Pröbchen|Testpaket/.test(c.why||'')){
-      var due=addDays(pr.date,probeDays());
+      var due=pr.re||addDays(pr.date,probeDays());
       if(c.next!==due){c.next=due;ch=true}
     }
   });
@@ -1811,6 +1901,8 @@ function fixNext(){
 /* Heute: ruhige Listen, Antippen klappt die Knöpfe auf */
 function hBtn(t,attr){return '<button type="button" class="btn primary" '+attr+'>'+t+'</button>'}
 function hWa(t,phone,txt,attr){return '<a class="btn wago2" target="_blank" rel="noopener" href="'+esc(waUrl(phone,txt))+'" '+(attr||'')+'>'+t+'</a>'}
+function ghBtn(id){return '<button type="button" class="btn" data-act="ghopen" data-id="'+id+'">👻 Ghosting-Text schicken</button>'}
+function ghLast(c){return c.gh&&c.gh.length?c.gh[c.gh.length-1]:null}
 function heuteItems(L,isPro0){
   var isPro=function(c){return isPro0(c)||(hKeep('c'+c.id)&&!!(window._hPf||{})[c.id])};
   var o=[],t=today(),A=function(k,n,w,b,x){x=x||{};x.k=k;x.n=n;x.w=w;x.b=b;o.push(x)},ID=function(c){return 'data-id="'+c.id+'"'};
@@ -1820,21 +1912,26 @@ function heuteItems(L,isPro0){
     b=b.replace('>Nachricht<','>Versand-Nachricht schicken<').replace('>Angekommen<','>Koffer ist angekommen<').replace('>Ist zurück<','>Koffer ist zurück<').replace('>Ankündigen<','>Rückgabe ankündigen<').replace('>Etikett<','>Etikett schicken<').replace('>Business<','>Business-Frage schicken<').replace('>Nachfassen<','>Nachricht schicken<').replace('>Nachfragen<','>Nachfragen, ob er da ist<');
     A('l'+l.id,loanName(l),'🧳 '+esc(kaW(l))+': '+stripTags(loanLine(l)).replace(/^[^A-Za-zÄÖÜäöü0-9]+/,''),b,{full:function(){return kcFull(loanCard,l)},done:m?'data-act="hndone" data-m="l" data-step="'+m[1]+'" '+ID(l):'',open:'data-act="loanedit" '+ID(l)})};
   L.kTodo.filter(function(l){return !onWay(l)}).forEach(kIt);
-  S.loans.filter(function(l){return vipDue(l)&&!hid('v'+l.id)}).forEach(function(l){A('v'+l.id,loanName(l),'💗 Koffer ist zurück: in die VIP-Gruppe einladen',hBtn('🎤 Text für die Sprachnachricht','data-act="vipask" '+ID(l)),{full:function(){return kcFull(loanCard,l)},done:'data-act="vipdone" '+ID(l),open:'data-act="loanedit" '+ID(l)})});
+  S.loans.filter(function(l){return vipDue(l)&&!hid('v'+l.id)}).forEach(function(l){A('v'+l.id,loanName(l),'💗 Koffer ist zurück: in die VIP-Gruppe einladen',hBtn('🎤 Text für die Sprachnachricht','data-act="vipask" '+ID(l))+(loanContact(l)?'<button type="button" class="btn" data-act="vipin" data-id="'+loanContact(l).id+'">Ist schon in der VIP-Gruppe</button>':''),{full:function(){return kcFull(loanCard,l)},done:'data-act="vipdone" '+ID(l),open:'data-act="loanedit" '+ID(l)})});
   var con=function(c){var b=mainBtn(c,'btn primary'),pro=isPro(c),m=/data-act="(pmsg|follow)"(?: data-f="(\w+)")?/.exec(b),st=stripTags(statusLine(c))||c.why||'';
     if(m){var tx=m[1]==='pmsg'&&c.phone?proText(c,m[2]):'';b=tx?waGo('WhatsApp schreiben',c.phone,tx,'data-f="'+m[2]+'" '+ID(c)):b.replace('>Nachfassen<','>Nachricht schreiben<')}
     var P=window._hPf=window._hPf||{},pf=P[c.id]||'';if(isPro0(c))pf=P[c.id]=/Testpaket/.test(c.why||'')&&proLast(c,'tests')?'tests':proLast(c,'probes')?'probes':'';
+    if(pro&&pf&&proLast(c,pf))b+='<button type="button" class="btn" data-act="pgot" data-f="'+pf+'" data-id="'+c.id+'">📬 Erst später angekommen</button>';
+    b+=ghBtn(c.id);
     var kl=personKoffer(c).filter(function(x){return x.type==='loan'&&x.l.back&&diff(x.l.back,t)<=30}).map(function(x){return x.l}).sort(function(x,y){return y.back.localeCompare(x.back)})[0];
     var fu=pro&&pf&&proLast(c,pf)?function(){return kcFull(proCard,c,pf)}:kl?function(){return kcFull(loanCard,kl)}:null;
     A('c'+c.id,c.name,(pro?'🧴 ':'💬 ')+(st.length>110?st.slice(0,110)+' …':st||'Nachfassen'),b,{full:fu,done:m?'data-act="hndone" data-m="'+(m[1]==='pmsg'?'p':'f')+'" data-f="'+(m[2]||'')+'" '+ID(c):'',open:'data-act="edit" '+ID(c),more:'<button type="button" class="lnk" data-act="resch" '+ID(c)+'>Termin verschieben</button><button type="button" class="lnk" data-act="chopt" '+ID(c)+'>Weitere Auswahl</button>'})};
   var late=L.over.concat(L.tod);late.filter(isPro).forEach(con);
   hr(S.requests).forEach(function(r){var a=ID(r);A('r'+r.id,r.name,'🧳 Möchte '+(r.art?esc(kaEin(r)):'einen Koffer')+(r.way==='post'?' per Post':r.way==='hand'?', persönlich':''),!r.way?hBtn('Koffer verschickt','data-act="reqgo" data-m="post" '+a)+hBtn('Persönlich abgegeben','data-act="reqgo" data-m="hand" '+a):(r.way==='post'&&!r.contract?hBtn('Zum Koffervertrag','data-act="goreq" '+a):hBtn('Koffer vergeben','data-act="reqship" '+a)),{full:r.way?function(){return kcFull(reqCard,r)}:null,open:'data-act="goreq" '+a})});
-  hq(S.psend).forEach(function(x){A('p'+x.id,x.name,'🧴 Pröbchen verschicken'+(x.sort?': '+x.sort:''),hBtn('Verschickt','data-act="pssent" '+ID(x)),{open:'data-act="gopro"'})});
-  var tp8=tplById('t8'),tp9=tplById('t9');
+  hq(S.psend).forEach(function(x){var gc=(x.cid&&byId(x.cid))||contactByName(x.name),gl=gc&&ghLast(gc);if(x.wait&&x.wait>t)return;A('p'+x.id,x.name,'🧴 Pröbchen verschicken'+(x.sort?': '+x.sort:'')+(gl?' · Ghosting-Text verschickt am '+short(gl.d):''),hBtn('Verschickt','data-act="pssent" '+ID(x))+(gc?ghBtn(gc.id):''),{open:'data-act="gopro"'})});
+  var tp8=tplOr('t8'),tp9=tplOr('t9');
   fuDue().forEach(function(x){var a=ID(x.c)+' data-o="'+x.o.id+'"';A('f'+x.o.id,x.c.name,'🛍️ Ist die Bestellung gut angekommen? '+(x.o.what||''),tp9?hWa('WhatsApp schreiben',x.c.phone,fill(tp9.text,x.c),'data-act="fudonewa" '+a):'',{done:'data-act="fudone" '+a,open:'data-act="edit" '+ID(x.c),more:'<button type="button" class="lnk" data-act="reschord" data-f="fu" '+a+'>Termin verschieben</button>'})});
   ordDue().forEach(function(x){var a=ID(x.c)+' data-o="'+x.o.id+'"';A('o'+x.o.id,x.c.name,'🛍️ Nachbestellung fragen: '+(x.o.what||''),hWa('WhatsApp schreiben',x.c.phone,fill(tp8?tp8.text:'',x.c),'data-act="orddonewa" '+a),{done:'data-act="orddone" '+a,open:'data-act="edit" '+ID(x.c),more:'<button type="button" class="lnk" data-act="reschord" data-f="remind" '+a+'>Termin verschieben</button>'})});
   late.filter(function(c){return !isPro(c)}).forEach(con);
   wmDue().forEach(function(c){var ig=wmIg(c);A('w'+c.id,c.name,'🔥 Aufwärmen'+(c.warm.say?': '+c.warm.say:''),(c.phone?hWa('WhatsApp schreiben',c.phone,''):'')+(ig?'<a class="btn'+(c.phone?'':' primary')+'" target="_blank" rel="noopener" href="'+esc(ig)+'">Instagram öffnen</a>':''),{done:'data-act="wmdone" '+ID(c),open:'data-act="wmed" '+ID(c)})});
+  askDue().forEach(function(c){var a=ID(c),v=c.biz.steps&&c.biz.steps.video;A('y'+c.id,c.name,'💼 Business: Nachfragen, ob '+(v?'das Infovideo schon angeschaut ist':'schon Zeit für die Infos war')+(c.biz.say?' · „'+(c.biz.say.length>70?c.biz.say.slice(0,70)+'…':c.biz.say)+'“':''),
+    (c.phone?hWa('WhatsApp schreiben',c.phone,askTxt(c)):hBtn('Text kopieren','data-act="askcopy" '+a))+'<button type="button" class="btn" data-act="bizans" '+a+'>Antwort eintragen</button>',
+    {done:'data-act="askdone" '+a,open:'data-act="edit" '+a,more:'<button type="button" class="lnk" data-act="asklater" '+a+'>In 4 Tagen nochmal erinnern</button>'})});
   brDue().forEach(function(c){var a=ID(c);A('z'+c.id,c.name,'💼 Business aufwärmen: Komme über einen Vorwand wieder ins Gespräch · '+(c.biz.state==='ja'?'hatte Interesse':'war sich unsicher')+(c.biz.date?' am '+short(c.biz.date):'')+(c.biz.say?' · „'+(c.biz.say.length>70?c.biz.say.slice(0,70)+'…':c.biz.say)+'“':''),
     hWa('WhatsApp öffnen',c.phone,'')+hBtn('Antwort eintragen','data-act="bizans" '+a),
     {done:'data-act="brdone" '+a,open:'data-act="edit" '+a,more:'<button type="button" class="lnk" data-act="brlater" '+a+'>In 4 Wochen erinnern</button>'})});
@@ -2027,7 +2124,27 @@ var NOTE_LABEL={koffer:'Koffer',pro:'Pröbchen',biz:'Business',bizinfo:'Business
 var RX_LAB=/^(Koffer|Pröbchen|Business|Business-Info|Bestellung|Nachfassen|VIP-Gruppe|Beratertätigkeit):/i;
 var _nn=false;
 function autoParts(c,k){_nn=true;var a;try{a=cellVal0(c,k)}finally{_nn=false}return String(a||'').split(' | ').filter(function(p){return p})}
+/* Alles, was irgendwo in der App zu einer Person steht, gehört in die Namensliste. Hier kommen die Angaben dazu, die an anderer Stelle gespeichert sind (Notizen, Aufwärmen, Einarbeitung, Networken, Pröbchenanfrage, Spalten ohne eigenen Platz) */
+var _xc={j:null,m:null};
+function xIdx(){
+  if(_xc.m&&_xc.j===lastJson&&_xc.s===S)return _xc.m;var m={n:{},t:{},w:{},p:{},c:{}},put=function(o,n,v){var k=nkey(n||'');if(k)(o[k]=o[k]||[]).push(v)};
+  S.contacts.forEach(function(c){put(m.c,c.name,1)});
+  (S.nb||[]).forEach(function(x){if(x.k!=='q'&&x.t)put(m.n,x.name,x)});(S.team||[]).forEach(function(x){put(m.t,x.name,x)});((S.nw&&S.nw.list)||[]).forEach(function(x){put(m.w,x.name,x)});(S.psend||[]).forEach(function(x){put(m.p,x.name,x)});
+  _xc={j:lastJson,s:S,m:m};return m}
+function xParts(c,k){
+  var m=xIdx(),q=nkey(c.name),one=!m.c[q]||m.c[q].length===1,a=[],nl=function(t){return String(t||'').replace(/==/g,'').replace(/\s*\n+\s*/g,' ').trim()},sp=function(l){return noteVal(c,l).split(' | ')};
+  if(k==='bem'){a=a.concat(sp('Nachfassen'),sp('VIP-Gruppe'));if(c.warm&&c.warm.say)a.push('Aufwärmen: '+nl(c.warm.say));(c.gh||[]).forEach(function(g){a.push('Ghosting-Text verschickt '+short(g.d))});
+    if(one){(m.n[q]||[]).forEach(function(x){a.push(nl(x.t))});(m.t[q]||[]).forEach(function(x){a.push(nl(x.note));Object.keys(x.notes||{}).forEach(function(y){a.push(nl(x.notes[y]))})})}}
+  if(k==='biz'){a=a.concat(sp('Business-Info'),sp('Beratertätigkeit'));if(one)(m.w[q]||[]).forEach(function(x){a.push(nwSum(x));a.push(nl(x.why))})}
+  if(k==='pro')(m.p[q]||[]).forEach(function(x){if(x.cid?x.cid===c.id:one)a.push('Pröbchen angefragt'+(x.sort?': '+nl(x.sort):'')+(x.fromNote?' ('+nl(x.fromNote)+')':''))});
+  if(k==='kat'){if(c.insta)a.push(/insta/i.test(c.insta)?c.insta:'Insta '+c.insta);if(c.fb)a.push(/facebook|fb/i.test(c.fb)?c.fb:'Facebook '+c.fb)}
+  return a.filter(Boolean)}
 function cellVal(c,k){
+  var v=cellVal1(c,k);if(!/^(bem|biz|pro|kat)$/.test(k))return v;
+  var low=v.toLowerCase(),hd=(c.manx&&c.manx[k])||[];
+  xParts(c,k).forEach(function(p){p=noTime(p);var t=p.toLowerCase(),t2=k==='kat'?t.replace(/^(insta|facebook) @?/,''):t.replace(/^aufwärmen: /,'');if(hd.indexOf(p)>=0||low.indexOf(t2)>=0)return;v+=(v?(k==='bem'?' · ':' | '):'')+p;low=v.toLowerCase()});
+  return v}
+function cellVal1(c,k){
   var m=c.man&&c.man[k];
   if(m){var v=noteVal(c,NOTE_LABEL[k])||'',ex=autoParts(c,k).filter(function(p){return m.indexOf(p)<0&&v.indexOf(p)<0});return noTime(v+(ex.length?(v?' | ':'')+ex.join(' | '):''))}
   return noTime(cellVal0(c,k))}
@@ -2038,9 +2155,9 @@ function cellVal0(c,k){
   var v=_nn?'':noteVal(c,NOTE_LABEL[k]);
   if(k==='koffer'){
     var ps=[];
-    if(v)ps.push(v);else if(c.kHad)ps.push(c.kHad);
+    if(v)ps.push(v);if(c.kHad&&v.toLowerCase().indexOf(c.kHad.toLowerCase())<0&&!(v&&c.kHad.toLowerCase().indexOf(v.toLowerCase())>=0))ps.push(c.kHad);
     personKoffer(c).forEach(function(x){
-      if(x.type==='req'){ps.push((x.r.art?kaName(x.r)+': ':'')+'Anfrage offen');return}
+      if(x.type==='req'){ps.push((x.r.art?kaName(x.r)+': ':'')+'Anfrage offen'+(x.r.note?': '+String(x.r.note).replace(/\s+/g,' ').trim():''));return}
       var l=x.l,m=loanMode(l)==='post'?'verschickt':'persönlich',ka=l.art?kaName(l)+': ':'';
       if(l.recv)ps.push(ka+'ausgeliehen '+short(l.recv)+' ('+m+')'+(l.back?', zurück '+short(l.back):', unterwegs'));
       else ps.push(ka+(m==='verschickt'?'verschickt, noch nicht angekommen':'Übergabe offen'));
@@ -2053,10 +2170,11 @@ function cellVal0(c,k){
   if(k==='pro'){
     var pp=[];if(v)pp.push(v);if(c.mk&&c.mk.pf&&v.indexOf('Angeboten fürs Folgen')<0)pp.push('Angeboten fürs Folgen');
     (c.probes||[]).forEach(function(p){
-      pp.push('verschickt'+(p.date?' '+short(p.date):'')+(p.sort?': '+p.sort:'')+(p.from?' · über '+p.from:'')+(p.fromNote?' ('+p.fromNote+')':'')+(p.fromList?'':(p.fb?' · Feedback erhalten '+short(p.fb):' · Feedback offen')));
+      if(p.fromList&&p.sort&&v&&v.indexOf(p.sort)>=0)return;
+      pp.push('verschickt'+(p.date?' '+short(p.date):'')+(p.sort?': '+p.sort:'')+(p.got?' · angekommen '+short(p.got):'')+(p.from?' · über '+p.from:'')+(p.fromNote?' ('+p.fromNote+')':'')+(p.fromList?'':(p.fb?' · Feedback erhalten '+short(p.fb)+(p.fbText?': '+String(p.fbText).replace(/\s+/g,' ').trim():''):' · Feedback offen')));
     });
     (c.tests||[]).forEach(function(p){
-      pp.push('Testpaket verschickt'+(p.date?' '+short(p.date):'')+(p.sort?': '+p.sort:'')+(p.fromList?'':(p.fb?' · Feedback erhalten '+short(p.fb):' · Feedback offen')));
+      pp.push('Testpaket verschickt'+(p.date?' '+short(p.date):'')+(p.sort?': '+p.sort:'')+(p.got?' · angekommen '+short(p.got):'')+(p.fromList?'':(p.fb?' · Feedback erhalten '+short(p.fb)+(p.fbText?': '+String(p.fbText).replace(/\s+/g,' ').trim():''):' · Feedback offen')));
     });
     return pp.join(' | ');
   }
@@ -2074,13 +2192,16 @@ function cellVal0(c,k){
     return nn;
   }
   if(k==='biz'){
-    var bz=[];if(v)bz.push(v);else if(c.biz&&c.biz.say)bz.push(c.biz.say);
+    var bz=[],sy=(c.biz&&c.biz.say)||'';if(sy&&impTxt(v).toLowerCase().indexOf(impTxt(sy).toLowerCase())<0){bz.push(sy);v=v.split(' | ').filter(function(p){return sy.toLowerCase().indexOf(p.toLowerCase())<0}).join(' | ')}if(v)bz.push(v);
+    if(v&&!sy&&c.biz&&c.biz.state&&BIZ[c.biz.state]&&!/^(ja|vielleicht|nein)$/.test(c.biz.state)&&!nwSum(c.biz)&&v.indexOf(BIZ[c.biz.state])<0)bz.unshift(BIZ[c.biz.state]+(c.biz.date?' '+short(c.biz.date):''));
+    if(bz.length){}
     else if(c.biz&&c.biz.state&&!nwSum(c.biz)&&!c.biz.why)bz.push(BIZ[c.biz.state]+(c.biz.date?' '+short(c.biz.date):''));
     if(c.biz&&/^(ja|vielleicht)$/.test(c.biz.state||'')){var bl=bizLbl(c.biz.state);bz=bz.filter(function(x){return x!==BIZ[c.biz.state]+(c.biz.date?' '+short(c.biz.date):'')});bz.unshift(bl+(c.biz.date?' '+short(c.biz.date):''))}
-    if(c.biz){var sq=Object.assign({},c.biz.steps||{});BZI.forEach(function(x){delete sq[x[0]]});var bi=bziTxt(c.biz,1).filter(function(x){return v.indexOf(x)<0});if(bi.length){var bp=bz.findIndex(function(x){return /^(Interesse|Vielleicht) /.test(x)})+1;bz.splice.apply(bz,[bp,0].concat(bi))}var ns=nwSum({steps:sq,view:c.biz.view});if(ns)bz.push(ns);if(c.biz.why)bz.push('Grund: '+c.biz.why)}
+    if(c.biz){var sq=Object.assign({},c.biz.steps||{});BZI.forEach(function(x){delete sq[x[0]]});var bi=bziTxt(c.biz,1).filter(function(x){return v.indexOf(x)<0});if(bi.length){var bp=bz.findIndex(function(x){return /^(Interesse|Vielleicht) /.test(x)})+1;bz.splice.apply(bz,[bp,0].concat(bi))}var ns=nwSum({steps:sq,view:c.biz.view});if(ns)bz.push(ns);if(c.biz.why)bz.push('Grund: '+c.biz.why);if(c.biz.ask)bz.push('Nachfragen am '+short(c.biz.ask))}
     if(c.type!=='partner'){var isT=cTags(c).indexOf('t')>=0;if(!isT)bz=bz.map(function(x){return x.replace(/Potenzieller Teampartner( \| )?/g,'').trim()}).filter(Boolean);if(!(c.biz&&c.biz.state==='nein'))bz=bz.map(function(x){return x.replace(/^Nein \S+ \d\d\.\d\d\.( \| )?/,'')}).filter(Boolean);var tx=bz.join(' ');if(c.biz&&c.biz.state==='nein'){if(!/nein/i.test(tx))bz.unshift('Nein'+(c.biz.date?' '+short(c.biz.date):''))}else if(cTags(c).indexOf('t')>=0&&!/potenzieller teampartner/i.test(tx))bz.unshift('Potenzieller Teampartner')}
     return bz.join(' | ');
   }
+  if(v&&k==='vip'&&!/gruppe|möchte nicht/i.test(v)&&(c.vip||c.vipNo))return (c.vip?'In der Gruppe':'möchte nicht')+' | '+v;
   if(v)return v;
   if(k==='vip')return c.vip?'In der Gruppe':(c.vipNo?'möchte nicht':'');
   return '';
@@ -2101,13 +2222,18 @@ function setNoteVal(c,k,val){
 }
 function hexRgba(h,a){var m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h||'');return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':''}
 function hexMix(h,a){var m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h||'');if(!m)return '';var f=function(x){return Math.round(255-a*(255-parseInt(x,16)))};return 'rgb('+f(m[1])+','+f(m[2])+','+f(m[3])+')'}
-function cellStyle(c,k){var h=c.mk&&c.mk[k==='name'?'n':k];return h?' style="background:'+(k==='name'?hexMix(h,.5):hexRgba(h,.5))+'"':''}
+function cellStyle(c,k){var h=c.mk&&c.mk[k==='name'?'n':k];return h?' style="background:'+(hexMix(h,.75))+'"':''}
 /* Keine automatischen Farben in der Namensliste: nur was von Hand markiert ist (cellStyle) */
 function cellClass(c,k,v){return ''}
 var MKCOL=[['FFE600','Gelb'],['FF9900','Orange'],['F04438','Rot'],['FF5FA2','Pink'],['A855F7','Lila'],['4A90FF','Blau'],['22C7C7','Türkis'],['4CC24C','Grün'],['8A9099','Grau']];
 function mkHex(v){return typeof v==='string'?v.replace('#','').toUpperCase():''}
 function mkRow(cur){cur=mkHex(cur);return '<div class="mkrow" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 14px">'+MKCOL.concat([['','Keine']]).map(function(x){var on=x[0]===cur;
-  return '<button type="button" data-mk="'+x[0]+'" aria-pressed="'+on+'" style="min-height:52px;border-radius:10px;border:'+(on?'3px solid var(--ink)':'1px solid var(--line)')+';background:'+(x[0]?hexMix(x[0],.5):'var(--surface)')+';color:#1A1B1F;font:inherit;font-size:13px;padding:2px">'+(on?'✓ ':'')+x[1]+'</button>'}).join('')+'</div>'}
+  return '<button type="button" data-mk="'+x[0]+'" aria-pressed="'+on+'" style="min-height:52px;border-radius:10px;border:'+(on?'3px solid var(--ink)':'1px solid var(--line)')+';background:'+(x[0]?hexMix(x[0],.75):'var(--surface)')+';color:#1A1B1F;font:inherit;font-size:13px;padding:2px">'+(on?'✓ ':'')+x[1]+'</button>'}).join('')+'</div>'}
+/* Einzelne Texte aus einer Spalte in die Spalte „Bemerkung“ verschieben */
+function bemParts(c,k){if(!NOTE_LABEL[k])return [];var a=noteVal(c,NOTE_LABEL[k]).split(' | ');if(k==='biz'&&c.biz&&c.biz.say)a=String(c.biz.say).split(' | ').concat(a);var h={};return a.map(function(x){return x.trim()}).filter(function(x){var q=x.toLowerCase();if(!x||h[q])return false;return h[q]=1})}
+function bemMove(c,k,p){var q=p.toLowerCase(),f=function(t){return String(t||'').split(' | ').filter(function(x){return x.trim()&&x.trim().toLowerCase()!==q}).join(' | ')};
+  setNoteVal(c,k,f(noteVal(c,NOTE_LABEL[k])));if(k==='biz'&&c.biz&&c.biz.say)c.biz.say=f(c.biz.say);
+  var b=cellVal0(c,'bem');if(b.toLowerCase().indexOf(q)<0)setNoteVal(c,'bem',b?b+' · '+p:p)}
 function openCell(id,k){
   var c=byId(id);if(!c)return;
   var title=k==='phone'?'Nummer':COLS.filter(function(x){return x[0]===k})[0][1];
@@ -2115,30 +2241,33 @@ function openCell(id,k){
   openSheet(head(esc(c.name))+'<p class="eyebrow">'+esc(title)+'</p>'+
     (k==='phone'?'<label class="field"><input type="tel" id="cc_v" value="'+esc(v)+'"></label>':'<label class="field"><textarea id="cc_v" style="min-height:120px">'+esc(v)+'</textarea></label>')+
     '<p class="eyebrow">Feld farbig markieren</p><div id="cc_mk">'+mkRow(c.mk&&c.mk[k])+'</div>'+
-    '<div class="actions" style="margin:0"><button class="btn primary" id="cc_save">Speichern</button><button class="btn" data-act="edit" data-id="'+c.id+'">Ganze Person öffnen</button>'+(k==='best'?'<button class="btn" data-act="ordopen" data-id="'+c.id+'">Bestellungen und Bezahlung</button>':'')+'</div>');
+    '<div class="actions" style="margin:0"><button class="btn primary" id="cc_save">Speichern</button><button class="btn" data-act="edit" data-id="'+c.id+'">Ganze Person öffnen</button>'+(k==='best'?'<button class="btn" data-act="ordopen" data-id="'+c.id+'">Bestellungen und Bezahlung</button>':'')+'</div>'+(bemParts(c,k).length?'<p class="eyebrow" style="margin-top:18px">Gehört etwas davon zu „Bemerkung“?</p><div id="cc_mv">'+bemParts(c,k).map(function(p,i){return '<div style="padding:8px 0;border-top:1px solid var(--line)"><p style="margin:0 0 6px;overflow-wrap:anywhere;font-size:15px">'+esc(p)+'</p><button type="button" class="btn small" data-mv="'+i+'">→ Zu Bemerkung verschieben</button></div>'}).join('')+'</div>':''));
+  if($('#cc_mv'))$('#cc_mv').addEventListener('click',function(e){var b=e.target.closest('[data-mv]');if(!b)return;var p=bemParts(c,k)[+b.dataset.mv];if(!p)return;bemMove(c,k,p);lastPush=0;save();render();toast('Steht jetzt bei „Bemerkung“');if(bemParts(c,k).length)openCell(id,k);else closeSheet()});
   $('#cc_mk').addEventListener('click',function(e){var b=e.target.closest('[data-mk]');if(!b)return;c.mk=c.mk||{};if(b.dataset.mk)c.mk[k]=b.dataset.mk;else delete c.mk[k];
     if($('#cc_v').value.trim()!==v.trim()){$('#cc_save').click();return}
     save();closeSheet();render();toast(b.dataset.mk?'Feld markiert':'Farbe entfernt')});
   $('#cc_save').addEventListener('click',function(){
     var nv=$('#cc_v').value.trim();
-    if(k==='phone')c.phone=nv;else if(k==='kat')c.source=nv;else{if(k!=='bem'&&NOTE_LABEL[k]){if(!c.man)c.man={};c.man[k]=autoParts(c,k)}setNoteVal(c,k,nv)}
+    if(k==='phone')c.phone=nv;else{var nv0=noteVal(c,'Koffer');if(/^(bem|biz|pro|kat)$/.test(k)){c.manx=c.manx||{};c.manx[k]=xParts(c,k).map(noTime)}if(k==='kat')c.source=nv;else{if(k!=='bem'&&NOTE_LABEL[k]){if(!c.man)c.man={};c.man[k]=autoParts(c,k)}setNoteVal(c,k,nv);if(k==='koffer'&&c.kHad&&c.kHad===nv0)c.kHad=nv}}
     save();closeSheet();render();toast('Gespeichert');
   });
 }
-var UEB=[['name','Name',16],['kat','Kenne über:',15],['bem','Bemerkungen',16],['pro','Pröbchen',14],['koffer','Koffer',14],['best','Bestellung',14],['biz','Business',14]];
+var UEB=[['name','Name',21],['kat','Kenne über',14],['bem','Bemerkung',24],['pro','Pröbchen',15],['koffer','Koffer',16],['best','Bestellung',15],['biz','Business',17]];
 function cwGet(k,d){var w=(S.profile.colW||{})[k];return w?+w:d}
 function colHidden(k){return k!=='name'&&(S.profile.colHide||[]).indexOf(k)>=0}
 function rzH(k){return '<span class="rz" data-k="'+k+'" aria-hidden="true"></span>'}
+/* Namensspalte so breit, dass fast alle Namen in eine Zeile passen: nur sehr lange brechen um */
+var _nmC=null;function nlNameW(shown){try{if(!_nmC)_nmC=document.createElement('canvas').getContext('2d');_nmC.font='500 12.5px "DM Sans",system-ui,sans-serif';var a=shown.map(function(c){return _nmC.measureText(c.name).width}).sort(function(x,y){return x-y});if(!a.length)return 134;return Math.round(Math.max(110,Math.min(215,a[Math.floor((a.length-1)*.95)]+40)))}catch(e){return 150}}
 function uebHtml(shown){
   var nlNm=null;
-  var U=UEB.filter(function(x){return !colHidden(x[0])}),W=U.map(function(x){return cwGet(x[0],Math.round(x[2]*6.4))}),tot=W.reduce(function(a,b){return a+b},0);
+  var U=UEB.filter(function(x){return !colHidden(x[0])}),W=U.map(function(x){return cwGet(x[0],x[0]==='name'?nlNameW(shown):Math.round(x[2]*6.4))}),tot=W.reduce(function(a,b){return a+b},0);
   var th='<tr>'+U.map(function(x){return '<th>'+x[1]+rzH(x[0])+'</th>'}).join('')+'</tr>';
   var rows=shown.map(function(c,ri){
     return '<tr>'+U.map(function(x){
       if(x[0]==='name')return '<td class="nm '+cellClass(c,'name')+'"'+cellStyle(c,'name')+'><button data-act="edit" data-id="'+c.id+'"><span style="font-weight:400;opacity:.6">'+(nlNm||(nlNm=nlNums(shown)))[ri]+'</span> '+esc(c.name)+(c.insta&&nlKey(nlQuery)?'<small style="display:block;font-weight:400;opacity:.75;overflow-wrap:anywhere">'+esc(/[@\/]/.test(c.insta)?c.insta:'@'+c.insta)+'</small>':'')+'</button></td>';
       var v=cellVal(c,x[0]);return '<td class="'+cellClass(c,x[0],v)+'"'+cellStyle(c,x[0])+'><button data-act="cell" data-id="'+c.id+'" data-k="'+x[0]+'">'+esc(v)+'</button></td>'}).join('')+'</tr>';
   }).join('');
-  return '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px"><table class="ueb" style="width:'+tot+'px;min-width:0"><colgroup>'+U.map(function(x,i){return '<col data-k="'+x[0]+'" style="width:'+W[i]+'px">'}).join('')+'</colgroup><thead>'+th+'</thead><tbody>'+rows+'</tbody></table></div>';
+  return '<div class="nlw" style="overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px"><table class="ueb" style="width:'+tot+'px;min-width:0"><colgroup>'+U.map(function(x,i){return '<col data-k="'+x[0]+'" style="width:'+W[i]+'px">'}).join('')+'</colgroup><thead>'+th+'</thead><tbody>'+rows+'</tbody></table></div>';
 }
 function exCols(){return [['name','Name']].concat(COLS).concat([['phone','Nummer']])}
 function exVal(c,k){return k==='name'?c.name:(k==='phone'?(c.phone||''):cellVal(c,k))}
@@ -2214,6 +2343,7 @@ function nlFlags(c){
 }
 function nlOnlyPhone(c){
   if(c.row||!c.phone)return false;
+  if((c.biz&&c.biz.say)||(c.tests&&c.tests.length)||(c.warm&&c.warm.say)||xParts(c,'bem').length||xParts(c,'pro').length)return false;
   if((c.note||'').trim()||c.source||c.insta||c.fb||c.kHad||c.address||c.vip||c.vipNo||(c.mk&&(c.mk.t||c.mk.pf)))return false;
   if((c.orders&&c.orders.length)||(c.probes&&c.probes.length)||(c.biz&&c.biz.state)||(c.log&&c.log.length))return false;
   if(personKoffer(c).length)return false;
@@ -2229,11 +2359,13 @@ function nlHit(c,q){
   var hay=a+' '+g+' '+gc+' '+nlKey((c.source||'')+' '+(c.fb||'')+' '+(c.note||''));
   return ws.every(function(w){return hay.indexOf(w)>=0})?2:-1;
 }
+/* Als privat markiert, aber mit Koffer, Pröbchen, Bestellung oder Business: gehört trotzdem in die Liste */
+function nlHatWas(c){return !!((c.biz&&(c.biz.state||c.biz.say))||(c.orders&&c.orders.length)||(c.probes&&c.probes.length)||(c.tests&&c.tests.length)||personKoffer(c).length)}
 function nlList(){
   var q=nlKey(nlQuery),rk={};
   var ord=nlOrdMap();
   return S.contacts.filter(function(c){
-    if(!q&&(nlOnlyPhone(c)||c.priv))return false;
+    if(!q&&(nlOnlyPhone(c)||(c.priv&&!nlHatWas(c))))return false;
     var f=nlFlags(c);
     if(nlFilter==='k'&&!nlKoffer(c))return false;
     if(nlFilter==='p'&&!f.p)return false;
@@ -2276,7 +2408,7 @@ function vNamen(){
 function fillNamen(){
   var l=nlList(),shown=l.slice(0,nlLimit);
   if(nlView==='ueb'){
-    $('#nl_list').innerHTML=l.length?'<p class="hint" style="margin:0 0 8px">'+l.length+(nlKey(nlQuery)?' Treffer · Name und Instagram zuerst':' Namen · die neuesten stehen oben')+(nlRow()?' · antippen zum Ändern, + zum Eintragen':' · seitlich wischen, Feld antippen zum Ändern')+'</p>'+(nlRow()?rowsHtml(l):uebHtml(l)):'<div class="empty">Keine Namen gefunden.'+(nlFilter!=='alle'?' Tippe oben auf „Alle“, um überall zu suchen.':'')+'</div>';
+    $('#nl_list').innerHTML=l.length?'<p class="hint" style="margin:0 0 6px"'+(nlKey(nlQuery)||nlRow()?'':' hidden')+'>'+l.length+(nlKey(nlQuery)?' Treffer · Name und Instagram zuerst':' Namen · die neuesten stehen oben')+(nlRow()?' · antippen zum Ändern, + zum Eintragen':' · seitlich wischen, Feld antippen zum Ändern')+'</p>'+(nlRow()?rowsHtml(l):uebHtml(l)):'<div class="empty">Keine Namen gefunden.'+(nlFilter!=='alle'?' Tippe oben auf „Alle“, um überall zu suchen.':'')+'</div>';
     return;
   }
   if(nlView==='tab'){
@@ -2460,7 +2592,7 @@ function vVorlagen(){
 function onbProgress(t){var d=t.done||{},n=S.onb.length,k=S.onb.filter(function(x){return d[x.id]}).length;return {n:n,k:k,next:S.onb.filter(function(x){return !d[x.id]})[0]}}
 function todoLi(x){return '<li class="'+(x.done?'done':'')+'"><button type="button" class="n" data-act="tdtick" data-id="'+x.id+'" aria-label="Abhaken">'+(x.done?'✓':'')+'</button><span class="tx" style="color:var(--ink)" data-act="tdedit" data-id="'+x.id+'">'+esc(x.t)+(x.rep?'<small style="display:block;color:var(--gold-ink);font-weight:600">↻ '+repLabel(x.rep)+'</small>':'')+(x.x?'<small style="display:block;margin-top:2px"><button type="button" class="lnk" data-act="tdtxt" data-id="'+x.id+'" style="font-size:13px">'+(INFO_RE.test(x.t)?'Info':'Text ansehen / kopieren')+'</button></small>':'')+hbLink(x,'btn small')+'</span><button type="button" class="lnk" data-act="tdedit" data-id="'+x.id+'" aria-label="Bearbeiten" style="font-size:16px;padding:4px 6px">✎</button><button type="button" class="lnk bad" data-act="tddel" data-id="'+x.id+'" aria-label="Löschen" style="font-size:20px;padding:4px 8px">×</button></li>'}
 var TODO_STD=["Mindestens 3 Storys", "10–15 neuen Leuten folgen", "5 ehrliche Komplimente / Fragen stellen – Kontakte aufwärmen"];
-var TODO_IDEAS=[["Vorlage an Personen schicken, die regelmäßig deine Story/Reel anschauen","Hallo liebe.. 💖 danke für deinen Support hier auf Instagram. Indem du mich in meinen Storys verfolgst, hilfst du mir tatsächlich sehr 🤗.\nAls kleines Dankeschön möchte ich dir ein paar Tester von unseren Düften schicken 🥰 und dich bitten, mir ein ehrliches Feedback dazu abzugeben, welches ich im Nachhinein anonym für Werbung nutzen darf.\nVielen Dank für deine Unterstützung und schön, dich auf meinem Profil zu haben.\nLiebe Grüße {Ich}"],["Eine Freundin, gute Bekannte oder gute Kundin fragen, ob sie dir den Koffer in die Arbeit mitnehmen würde", ""],["2 Personen fragen, die du aufgewärmt hast: Darf ich dich um einen kleinen Gefallen bitten?", ""],["Auf Facebook 5 Personen anschreiben, die kommentiert haben", "Huhu. Hoffe es geht dir gut? Habe gesehen, dass du das Parfüm von (Name der Marke) suchst 😍 .. darf ich dir davon vielleicht zum Testen eine kostenlose Probe meiner Partner Firma mal zukommen lassen 🤗? Dann könnte ich dein Feedback für anonyme Werbung nutzen wenn das okay ist.\nLG (Name)"],["Bild mit dem Koffer wiederholen", ""],["Instagram: nach „Beauty testen“ suchen und Leute anschreiben", "Gib in die Suchfunktion ein:\n\n🌸 Beauty testen 🌸\n\n- Schau, dass es aktuellere Beiträge sind.\n- Wenn es kleine Profile sind, kannst du sie direkt mit Textvorlage anschreiben.\n- Auf großen Profilen gehst du in die Kommentare (aktuelle, keine die 3 Jahre alt sind 😉) und schickst denen die Textvorlage.\n\nNimm am besten nicht alle die ersten, damit sie nicht doppelt angeschrieben werden.\n\nHallo (Name) 🤗\nHabe dich unter einem Beauty Beitrag gelesen.. gehe also stark davon aus, dass du Beauty und co auch so liebst 😄🥰.\nTestest du auch andere Produkte? Zb Parfüm? 💗\nLG {Ich}"],["5 neue Namen auf die Namensliste ergänzen", "Welche Plattform ihr dafür nutzt und wie ihr ins Gespräch kommt, entscheidet ihr selbst. Wählt den Weg, der euch am meisten liegt und mit dem ihr euch wohlfühlt.\nOb über gemeinsame Gruppen, Interessen und Gemeinsamkeiten, über Statusmeldungen, Storys oder die Suchfunktion: Wichtig ist, dass ihr authentisch bleibt und ehrliche Kontakte aufbaut. Zeigt echtes Interesse an eurem Gegenüber, stellt Fragen und geht auf die Antworten ein.\nEs geht dabei nicht nur darum, fünf Namen aufzuschreiben. Mit jeder dieser Personen solltet ihr mindestens vier- bis fünfmal hin und her geschrieben haben, sodass ein kleines Gespräch entstanden ist. So beginnt ihr, den Kontakt aufzuwärmen und eine Verbindung aufzubauen. Lasst die Gespräche dabei natürlich entstehen – die Anzahl der Nachrichten ist eine Orientierung. Entscheidend ist, dass ihr miteinander in einen echten Austausch kommt. 🤍"], ["2 Storys über Fakten mit euch („Wusstet ihr eigentlich?“)", ""], ["Bei WhatsApp eine Collection mit euren Bestsellern erstellen", ""], ["Vorher/Nachher-Bild von einem Reiniger erstellen", ""], ["Monatsziel setzen und manifestieren", "Setzt euch für den Monat ein Ziel, was ihr unbedingt erreichen wollt, und manifestiert es. Aufschreiben und darauf hinarbeiten."], ["Video machen: den Koffer zeigen und erklären", ""], ["Textvorlage an alle, die zurückfolgen", "Hallöchen liebe Lena.\nDanke, dass du meine Anfrage angenommen hast ...\nAls kleines Dankeschön möchte ich dir gerne ein paar Tester von unseren neuen Düften schicken 🥰\nWäre das okay für dich ?\nLiebe Grüße, {Ich}"], ["Gutschein mit kleinem Rabatt erstellen", "Einmalansicht als Vorlage. Nicht in der Gruppe posten."], ["Follow-up bei den letzten Bestellungen", "Huhu.. hoffe dir geht es gut🥰 ? Wollte mich nur erkundigen ob mit deiner letzten Bestellung alles gepasst hat und du zufrieden bist ?\nHabe als kleines Dankeschön 💝 einen Gutschein für dich ..\nHoffe du freust dich 😍\nGLG {Ich} 😘"], ["Ghosting-Text an 10 Menschen schicken", "Huhu!\nIch dachte ich klopf nochmal bei dir an 🙃 Wahrscheinlich ist meine Nachricht untergegangen. Das passiert hier schnell mal, kenn das von mir selber 🫣😅\nOder hab ich was falsches gesagt?"], ["20 Pröbchen fertig machen und 4 Kunden je 5 zum Verteilen mitgeben", "Gebt 4 Kunden, die von euch eine Bestellung erhalten, jeweils 5 mit zum Verteilen.\n\n✨ Huhu.. deine Bestellung ist heute angekommen und ich verpacke sie gerade 🥰. Bin gerade wieder dabei meine Kontakte zu erweitern .. und dürfte ich dich da um einen kleinen Gefallen bitten 😇? Darf ich dir 5 Pröbchen mit rein legen die du vielleicht in deinem Umfeld (Freunde, Kollegen) verteilen könntest ? Wäre dir so unglaublich dankbar dafür 🙏🏼😍\nLG {Ich}\n\n*Text natürlich so umschreiben wie es bei euch passt wg Bestellung bringen/verschicken.\n*Kann auch die nächsten Tage/Wochen erst sein, dass ihr diese Pröbchen zu den Bestellungen legt 😍"], ["Mindset-Video anschauen", ""], ["Auf 2 Status von lange nicht gesprochenen Personen reagieren", "Über einen Vorwand wieder ins Gespräch kommen und aufwärmen."], ["Coaching von gestern nachschauen", ""], ["Namensliste aktualisieren", ""], ["15 Freunden von euren Freunden folgen", "Schickt Textvorlage:\nHey hey .. wir kennen uns doch 🥰.. aber glaubst du, ich überlege die ganze Zeit woher und komm einfach nicht drauf 😅.. weißt du woher ?\nLG {Ich}"], ["Facebook: Kochrezepte-Gruppen beitreten", "Tretet in Facebook sämtlichen Gruppen mit Kochrezepten bei (lasst euch was einfallen)."], ["10x Textvorlage in der Rezeptegruppe schicken", "Hey hey, hoffe es geht dir gut 🥰? Hab dich in der Rezeptegruppe gefunden..\nDarf ich dich mal was fragen ? Was kochst du so am liebsten im Sommer? Hab manchmal nicht so die Ideen und oft auch nicht so die Lust wenn's so warm ist 🥵😄. Freu mich auf einen Austausch. GLG {Ich}"], ["Reel: 5 Dinge, die ich im Alltag verändert habe", ""], ["Gute-Morgen-Story machen", ""], ["In den Storys ganz nach hinten scrollen und 10 Komplimente machen", ""], ["Textvorlage an 2 Kontakte schicken, die ihr gerade aufwärmt", "Huhu.. 🩷\nWünsch dir einen super Start in die neue Woche .. hoffe du hattest ein schönes Wochenende ? 🤩\nDarf ich dich um einen riesen Gefallen bitten ? 🤗 Ich suche gerade jemanden, der mir ein paar Düfte testet und mir nur Feedback gibt. Dieses würde ich dann für anonyme Werbung nutzen.\nWäre das okay für dich 😇?\nLG {Ich}"], ["Namensliste durchgehen: 10 Leute wieder ansprechen", "Mit wem wart ihr schon länger nicht mehr in Kontakt? Kommt wieder ins Gespräch.\n\nHuhu.. ich hoffe dir geht's gut ? Musste heute schon an dich denken🤗. Hattest du ein schönes Wochenende und bist gut in die neue Woche gestartet ?\nLG {Ich}"], ["Ein Produkt als Reel vorstellen und posten", ""], ["Alltagsprodukt in der Story erfragen", "Wer kennt es und ist es gut? Darüber ins Gespräch kommen und aufwärmen."], ["Facebook: auf 10 Storys von lange nicht gehörten Leuten reagieren", ""], ["2 Duftnoten raussuchen: Story „Wer liebt auch Kokos?“", "Frage in der Story, wer zum Beispiel Kokos liebt. Jeder, der drückt, bekommt ein Pröbchen."], ["Info-Video an eine Person schicken", "Besser per Sprachnachricht.\n\nHey hey ..\nDu, darf ich dich um einen kleinen Gefallen bitten🙈😇? Wir haben da heute bei Chogan eine Aufgabe bekommen, dass wir an eine Person ein Video schicken sollen. Jetzt bist du mir gleich eingefallen, weil du die Düfte doch auch so feierst 😁😅\nMeinst ich darf dir das mal schicken ? Würdest mir einen riesen Gefallen tun 😍\nLG {Ich}"], ["5 Pröbchen mit Kontaktdaten und Flyer in Briefkästen werfen", ""], ["Facebook: in 3 WhatsApp-Gruppen neue Kontakte knüpfen", "Tritt in verschiedene Facebook-Gruppen ein (nicht in alle die gleichen). Wenn möglich, nimm nicht die obersten Beiträge, sondern scrolle ein Stück nach unten. Komme dann über einen Vorwand ins Gespräch.\n\nZum Beispiel: Schau, worüber gerade kommentiert wird. Greife einen Satz aus dem Kommentar auf, antworte kurz darauf und schreib die Person danach privat an. Vorher schickst du eine Freundschaftsanfrage. Wenn du sie geschickt hast, schau dir das Profil an, ob sie nicht vielleicht schon Chogan-Beraterin ist. Sprich noch nicht über Produkte oder Chogan. Zeig erst Interesse und wärme den Kontakt auf.\n\nBeispieltext:\nHuhu 🤗, ich habe deinen Kommentar in der Gruppe gelesen, wo du geschrieben hast: „(Satz aus ihrem Kommentar)“. Da bin ich total bei dir 😍. Dachte, ich schreibe dir einfach mal privat. Ich habe dir auch eine Freundschaftsanfrage geschickt. Hoffe, das war okay 🤭.\nGanz liebe Grüße, {Ich} 🌸"], ["Storytelling: Was war dein Weg und warum hast du angefangen?", "Mache einen Flyer, eine kurze Story oder ein Reel und gib Einblick, warum du bei Chogan gestartet bist.\n\nZeig, was dein Weg war: Warum hast du angefangen? Was ist daraus geworden?"], ["Follow-up an alle, die erst Pröbchen bekommen haben", "Hey hey🌸. hoffe dir geht's gut ? Wollte mal nachfragen ob das Pröbchen angekommen ist und vorallem wie du natürlich den Duft findest 😍.\nGLG {Ich}"], ["Sammelbestellung ankündigen", ""], ["Facebook Putzgruppen: Textvorlage an 10 Mitglieder", "Hey hey .. habe dich in der Putzgruppe gesehen und mir gedacht, ich folge dir einfach mal 🤗\nHoffe das ist okay 🤭..\nWelche Putzmittel bzw welche Marke nimmst du überwiegend so ?\nGLG {Ich}"], ["Testpaket bei Insa anbieten (limitieren)", ""], ["Produkt in der VIP-Gruppe vorstellen mit Umfrage zu Pröbchen", ""], ["Flyer für „kostenlos testen“ erstellen", ""], ["Facebook: Post mit Pröbchen in Gruppe setzen", "Kostenlos testen, Testpaket."], ["Alle mit Koffer fragen, ob Business etwas für sie wäre", "Per Sprachnachricht."], ["3 Kontakte aus der Namensliste raussuchen und aufwärmen", ""], ["Textvorlage an 3 Leute, die eure Storys oder Status liken", "Hallöchen liebe Anna,\nDanke für deinen Support hier auf Instagram, indem du mich in meinen Storys verfolgst, hilfst du mir tatsächlich sehr 🤗\nAls kleines Dankeschön möchte ich dir ein paar Tester von unseren neuen Düften schicken und dich bitten mir ein ehrliches Feedback dazu abzugeben, welches ich im Nachhinein anonym für Werbung nutzen darf🥰\nVielen Dank für deine Unterstützung und schön, dich auf meinem Profil zu haben 🫶🏼\nLiebe Grüße, {Ich} 🌸"], ["Facebook Mama-Gruppen: 10x Textvorlage in Kommentaren schicken", "Huhu 🤗, hab deinen Kommentar in der Mama Gruppe gelesen und bin da ganz deiner Meinung .. wie alt sind deine Kinder dann ? Dachte mir ich folge dir einfach mal. Hoffe das war okay 🤭 ?\nGLG {Ich}"], ["Textvorlage an 10 Menschen schicken, die eure Story schauen", "Huhu.. hab gesehen, dass du immer fleißig meine Storys schaust 🤗. Freut mich voll 🥰\nWürde dir gerne als kleines Dankeschön ein paar unserer neuen Parfüm Pröbchen zuschicken 💝 - natürlich kostet dich das nix.. Ist das für dich okay ? LG"], ["Reel von eurem Vormittag oder Tag machen", ""], ["Textvorlage an alle, die heute zurückfolgen", "Huhu.. alles gut bei dir ? Du bist auch Chogan Beraterin 🥰 stimmt's ?\nGLG {Ich}"], ["Textvorlage an 3 Personen aus der Namensliste schicken", "Huhu, bin gerade durch mein Handy gescrollt und habe bemerkt, dass ich mich schon ewig nicht mehr bei dir gemeldet habe 🙈 bzw wir ja schon ewig nicht mehr geschrieben haben 😯..\nWie geht's euch denn so ? 🤗\nLG"], ["Produkt der Woche in der Story vorstellen", ""], ["Kundenfeedback zu Produkt oder Koffer posten", ""], ["TikTok: Produkttester suchen und 10 Leute anschreiben", "Suchfunktion „Produkttester“ eingeben, in den Kommentaren 10 Leute anschreiben.\n\nHuhu Tina 👀\nHabe gerade deinen Kommentar gelesen, dass du eventuell Produkte testen würdest? 😍\nWärst du auch daran interessiert kostenlos Parfüm zu testen und mir Feedback zu geben bzw das in deinem Profil vorzustellen?\nGLG {Ich} 🤗"], ["Am Coaching teilnehmen oder ein Coaching anschauen", ""], ["Alle mit Koffer unterwegs fragen: Wäre Business etwas?", "Egal ob ja oder nein: Antwort privat an Dany."], ["WhatsApp-Kontakte ganz nach unten scrollen und 4 Leute anschreiben", "Hey hey .. hab hier gerade durchgescrollt und gesehen dass wir ja schon ewig nicht mehr geschrieben haben 😮.. Mensch wie geht es dir denn so 🥰 ? Seid ihr auch schon im Urlaub gewesen oder habt ihr noch was geplant? LG {Ich}"], ["Facebook: 20 vorgeschlagenen Leuten folgen und Textvorlage schicken", "Hey hey .. du wurdest mir als Freund angezeigt. Ich kenne dich auch irgendwo her 🤔 komme nur absolut nicht drauf woher 🙈😅.. weißt es du vielleicht?\nHoffe es war okay mit der Freundschaftsanfrage ?\nGLG {Ich}"], ["Ein Produkt über Chogan vorstellen", ""], ["Textvorlage an 5 Leute schicken, die euch folgen", "Hey du Liebe! 🥰\nWie schön, dass du mir folgst\nich freu mich wirklich sehr darüber! 🫶\n\nAktuell verschicke ich ein paar kleine Testpakete ganz unverbindlich, ohne Kaufverpflichtung.\nMagst du auch eins testen und mir danach ganz offen sagen, wie dir die Produkte gefallen haben? 💌✨\nDein ehrliches Feedback hilft mir sehr weiter und wird natürlich anonym genutzt z. B. für meine Werbung oder Empfehlungen.\nHättest du Lust dabei zu sein? 😍\nIch würd mich mega freuen!\nLiebe Grüße\n🌸"], ["10 Leuten in Facebook-Parfümgruppen schreiben", "Hallöchen!\nIch habe dich in der Parfüm Gruppe gesehen und gehe davon aus, dass du Parfüm trägst und magst 🥰\nWenn ich dir ein Paar Düfte von meiner Partnerfirma Chogan als kostenlose Probe zuschicken würde, testest du sie dann für mich und gibst mir dein ehrliches Feedback ab? 😊\nEin positives Feedback kann ich dann zum werben anonym veröffentlichen 🥰\nDamit würdest du mich sehr unterstützen 💗\nLiebe Grüße,"], ["Video „Essencel“ in der App anschauen", ""], ["Smart-Order-Link für eure VIPs erstellen", ""], ["Ein unbekanntes Produkt in den Warenkorb legen", "Ein Produkt, das ihr noch nicht kennt und testen wollt."], ["Produkt in der Story vorstellen und Textvorlage an alle, die es gesehen haben", "Huhu.. habe gesehen, dass du meine Story mit dem ... angeschaut hat .. ich würde davon 5 Pröbchen verschenken.. möchtest du davon vielleicht eines haben ? LG {Ich}"], ["Follow-up bei allen, denen ihr zuletzt Pröbchen gesendet habt", ""], ["Umfrage: Was hasst ihr am meisten beim Putzen?", "Bietet dafür einen Reiniger an."], ["Business-Flyer mit den Konditionen erstellen", ""], ["Beste Freundin bitten, einen Flyer in ihrer Story zu teilen", ""], ["Ein Reel erstellen", ""], ["Umfrage: Was hasst ihr am meisten an eurem Beruf?", "Kommt ins Gespräch. Zum Beispiel: Arbeitszeiten, wenig Geld, den Chef, Arbeitskollegen."], ["Winter-Probepakete anbieten", ""], ["Stelle deinen Duft des Tages vor und biete Pröbchen davon an", ""], ["Bei mindestens 1 aufgewärmten Person fragen: „Darf ich dich um einen Gefallen bitten?“", ""], ["Geht gezielt in Parfümgruppen", "Gebt mal ganz gezielt bei Amazon, eBay, Google und vor allem auf Social Media Begriffe rund um Parfüm in die Suche ein. 🔍 Ob Markendüfte, Duftzwillinge oder andere Parfümfirmen – schaut euch dazu ein paar Beiträge an.\n\nDadurch kann sich euer Algorithmus in den nächsten Tagen anpassen und euch häufiger Parfümwerbung und passende Beiträge anzeigen. 👀✨\n\nSchaut dort dann in die Kommentare: Wer schreibt, dass er den Duft liebt oder selbst trägt? 🥰 Mit diesen Menschen könnt ihr Kontakt aufnehmen, ins Gespräch kommen und unsere Pröbchen und den Duftkoffer zum Testen anbieten. 🧳💕"]];
+var TODO_IDEAS=[["Vorlage an Personen schicken, die regelmäßig deine Story/Reel anschauen","Hallo liebe.. 💖 danke für deinen Support hier auf Instagram. Indem du mich in meinen Storys verfolgst, hilfst du mir tatsächlich sehr 🤗.\nAls kleines Dankeschön möchte ich dir ein paar Tester von unseren Düften schicken 🥰 und dich bitten, mir ein ehrliches Feedback dazu abzugeben, welches ich im Nachhinein anonym für Werbung nutzen darf.\nVielen Dank für deine Unterstützung und schön, dich auf meinem Profil zu haben.\nLiebe Grüße {Ich}"],["Eine Freundin, gute Bekannte oder gute Kundin fragen, ob sie dir den Koffer in die Arbeit mitnehmen würde", ""],["2 Personen fragen, die du aufgewärmt hast: Darf ich dich um einen kleinen Gefallen bitten?", ""],["Auf Facebook 5 Personen anschreiben, die kommentiert haben", "Huhu. Hoffe es geht dir gut? Habe gesehen, dass du das Parfüm von (Name der Marke) suchst 😍 .. darf ich dir davon vielleicht zum Testen eine kostenlose Probe meiner Partner Firma mal zukommen lassen 🤗? Dann könnte ich dein Feedback für anonyme Werbung nutzen wenn das okay ist.\nLG (Name)"],["Bild mit dem Koffer wiederholen", ""],["Instagram: nach „Beauty testen“ suchen und Leute anschreiben", "Gib in die Suchfunktion ein:\n\n🌸 Beauty testen 🌸\n\n- Schau, dass es aktuellere Beiträge sind.\n- Wenn es kleine Profile sind, kannst du sie direkt mit Textvorlage anschreiben.\n- Auf großen Profilen gehst du in die Kommentare (aktuelle, keine die 3 Jahre alt sind 😉) und schickst denen die Textvorlage.\n\nNimm am besten nicht alle die ersten, damit sie nicht doppelt angeschrieben werden.\n\nHallo (Name) 🤗\nHabe dich unter einem Beauty Beitrag gelesen.. gehe also stark davon aus, dass du Beauty und co auch so liebst 😄🥰.\nTestest du auch andere Produkte? Zb Parfüm? 💗\nLG {Ich}"],["5 neue Namen auf die Namensliste ergänzen", "Welche Plattform ihr dafür nutzt und wie ihr ins Gespräch kommt, entscheidet ihr selbst. Wählt den Weg, der euch am meisten liegt und mit dem ihr euch wohlfühlt.\nOb über gemeinsame Gruppen, Interessen und Gemeinsamkeiten, über Statusmeldungen, Storys oder die Suchfunktion: Wichtig ist, dass ihr authentisch bleibt und ehrliche Kontakte aufbaut. Zeigt echtes Interesse an eurem Gegenüber, stellt Fragen und geht auf die Antworten ein.\nEs geht dabei nicht nur darum, fünf Namen aufzuschreiben. Mit jeder dieser Personen solltet ihr mindestens vier- bis fünfmal hin und her geschrieben haben, sodass ein kleines Gespräch entstanden ist. So beginnt ihr, den Kontakt aufzuwärmen und eine Verbindung aufzubauen. Lasst die Gespräche dabei natürlich entstehen – die Anzahl der Nachrichten ist eine Orientierung. Entscheidend ist, dass ihr miteinander in einen echten Austausch kommt. 🤍"], ["2 Storys über Fakten mit euch („Wusstet ihr eigentlich?“)", ""], ["Bei WhatsApp eine Collection mit euren Bestsellern erstellen", ""], ["Vorher/Nachher-Bild von einem Reiniger erstellen", ""], ["Monatsziel setzen und manifestieren", "Setzt euch für den Monat ein Ziel, was ihr unbedingt erreichen wollt, und manifestiert es. Aufschreiben und darauf hinarbeiten."], ["Video machen: den Koffer zeigen und erklären", ""], ["Textvorlage an alle, die zurückfolgen", "Hallöchen liebe Lena.\nDanke, dass du meine Anfrage angenommen hast ...\nAls kleines Dankeschön möchte ich dir gerne ein paar Tester von unseren neuen Düften schicken 🥰\nWäre das okay für dich ?\nLiebe Grüße, {Ich}"], ["Gutschein mit kleinem Rabatt erstellen", "Einmalansicht als Vorlage. Nicht in der Gruppe posten."], ["Follow-up bei den letzten Bestellungen", "Huhu.. hoffe dir geht es gut🥰 ? Wollte mich nur erkundigen ob mit deiner letzten Bestellung alles gepasst hat und du zufrieden bist ?\nHabe als kleines Dankeschön 💝 einen Gutschein für dich ..\nHoffe du freust dich 😍\nGLG {Ich} 😘"], ["Ghosting-Text an 10 Menschen schicken", "Huhu!\nIch dachte ich klopf nochmal bei dir an 🙃 Wahrscheinlich ist meine Nachricht untergegangen. Das passiert hier schnell mal, kenn das von mir selber 🫣😅\nOder hab ich was falsches gesagt?"], ["20 Pröbchen fertig machen und 4 Kunden je 5 zum Verteilen mitgeben", "Gebt 4 Kunden, die von euch eine Bestellung erhalten, jeweils 5 mit zum Verteilen.\n\n✨ Huhu.. deine Bestellung ist heute angekommen und ich verpacke sie gerade 🥰. Bin gerade wieder dabei meine Kontakte zu erweitern .. und dürfte ich dich da um einen kleinen Gefallen bitten 😇? Darf ich dir 5 Pröbchen mit rein legen die du vielleicht in deinem Umfeld (Freunde, Kollegen) verteilen könntest ? Wäre dir so unglaublich dankbar dafür 🙏🏼😍\nLG {Ich}\n\n*Text natürlich so umschreiben wie es bei euch passt wg Bestellung bringen/verschicken.\n*Kann auch die nächsten Tage/Wochen erst sein, dass ihr diese Pröbchen zu den Bestellungen legt 😍"], ["Mindset-Video anschauen", ""], ["Auf 2 Status von lange nicht gesprochenen Personen reagieren", "Über einen Vorwand wieder ins Gespräch kommen und aufwärmen."], ["Coaching von gestern nachschauen", ""], ["Namensliste aktualisieren", ""], ["15 Freunden von euren Freunden folgen", "Schickt Textvorlage:\nHey hey .. wir kennen uns doch 🥰.. aber glaubst du, ich überlege die ganze Zeit woher und komm einfach nicht drauf 😅.. weißt du woher ?\nLG {Ich}"], ["Facebook: Kochrezepte-Gruppen beitreten", "Tretet in Facebook sämtlichen Gruppen mit Kochrezepten bei (lasst euch was einfallen)."], ["10x Textvorlage in der Rezeptegruppe schicken", "Hey hey, hoffe es geht dir gut 🥰? Hab dich in der Rezeptegruppe gefunden..\nDarf ich dich mal was fragen ? Was kochst du so am liebsten im Sommer? Hab manchmal nicht so die Ideen und oft auch nicht so die Lust wenn's so warm ist 🥵😄. Freu mich auf einen Austausch. GLG {Ich}"], ["Reel: 5 Dinge, die ich im Alltag verändert habe", ""], ["Gute-Morgen-Story machen", ""], ["In den Storys ganz nach hinten scrollen und 10 Komplimente machen", ""], ["Textvorlage an 2 Kontakte schicken, die ihr gerade aufwärmt", "Huhu.. 🩷\nWünsch dir einen super Start in die neue Woche .. hoffe du hattest ein schönes Wochenende ? 🤩\nDarf ich dich um einen riesen Gefallen bitten ? 🤗 Ich suche gerade jemanden, der mir ein paar Düfte testet und mir nur Feedback gibt. Dieses würde ich dann für anonyme Werbung nutzen.\nWäre das okay für dich 😇?\nLG {Ich}"], ["Namensliste durchgehen: 10 Leute wieder ansprechen", "Mit wem wart ihr schon länger nicht mehr in Kontakt? Kommt wieder ins Gespräch.\n\nHuhu.. ich hoffe dir geht's gut ? Musste heute schon an dich denken🤗. Hattest du ein schönes Wochenende und bist gut in die neue Woche gestartet ?\nLG {Ich}"], ["Ein Produkt als Reel vorstellen und posten", ""], ["Alltagsprodukt in der Story erfragen", "Wer kennt es und ist es gut? Darüber ins Gespräch kommen und aufwärmen."], ["Facebook: auf 10 Storys von lange nicht gehörten Leuten reagieren", ""], ["2 Duftnoten raussuchen: Story „Wer liebt auch Kokos?“", "Frage in der Story, wer zum Beispiel Kokos liebt. Jeder, der drückt, bekommt ein Pröbchen."], ["Info-Video an eine Person schicken", "Besser per Sprachnachricht.\n\nHey hey ..\nDu, darf ich dich um einen kleinen Gefallen bitten🙈😇? Wir haben da heute bei Chogan eine Aufgabe bekommen, dass wir an eine Person ein Video schicken sollen. Jetzt bist du mir gleich eingefallen, weil du die Düfte doch auch so feierst 😁😅\nMeinst ich darf dir das mal schicken ? Würdest mir einen riesen Gefallen tun 😍\nLG {Ich}"], ["5 Pröbchen mit Kontaktdaten und Flyer in Briefkästen werfen", ""], ["Facebook: in 3 WhatsApp-Gruppen neue Kontakte knüpfen", "Tritt in verschiedene Facebook-Gruppen ein (nicht in alle die gleichen). Wenn möglich, nimm nicht die obersten Beiträge, sondern scrolle ein Stück nach unten. Komme dann über einen Vorwand ins Gespräch.\n\nZum Beispiel: Schau, worüber gerade kommentiert wird. Greife einen Satz aus dem Kommentar auf, antworte kurz darauf und schreib die Person danach privat an. Vorher schickst du eine Freundschaftsanfrage. Wenn du sie geschickt hast, schau dir das Profil an, ob sie nicht vielleicht schon Chogan-Beraterin ist. Sprich noch nicht über Produkte oder Chogan. Zeig erst Interesse und wärme den Kontakt auf.\n\nBeispieltext:\nHuhu 🤗, ich habe deinen Kommentar in der Gruppe gelesen, wo du geschrieben hast: „(Satz aus ihrem Kommentar)“. Da bin ich total bei dir 😍. Dachte, ich schreibe dir einfach mal privat. Ich habe dir auch eine Freundschaftsanfrage geschickt. Hoffe, das war okay 🤭.\nGanz liebe Grüße, {Ich} 🌸"], ["Storytelling: Was war dein Weg und warum hast du angefangen?", "Mache einen Flyer, eine kurze Story oder ein Reel und gib Einblick, warum du bei Chogan gestartet bist.\n\nZeig, was dein Weg war: Warum hast du angefangen? Was ist daraus geworden?"], ["Follow-up an alle, die erst Pröbchen bekommen haben", "Hey hey🌸. hoffe dir geht's gut ? Wollte mal nachfragen ob das Pröbchen angekommen ist und vorallem wie du natürlich den Duft findest 😍.\nGLG {Ich}"], ["Sammelbestellung ankündigen", ""], ["Facebook Putzgruppen: Textvorlage an 10 Mitglieder", "Hey hey .. habe dich in der Putzgruppe gesehen und mir gedacht, ich folge dir einfach mal 🤗\nHoffe das ist okay 🤭..\nWelche Putzmittel bzw welche Marke nimmst du überwiegend so ?\nGLG {Ich}"], ["Testpaket bei Insa anbieten (limitieren)", ""], ["Produkt in der VIP-Gruppe vorstellen mit Umfrage zu Pröbchen", ""], ["Flyer für „kostenlos testen“ erstellen", ""], ["Facebook: Post mit Pröbchen in Gruppe setzen", "Kostenlos testen, Testpaket."], ["Alle mit Koffer fragen, ob Business etwas für sie wäre", "Per Sprachnachricht."], ["3 Kontakte aus der Namensliste raussuchen und aufwärmen", ""], ["Textvorlage an 3 Leute, die eure Storys oder Status liken", "Hallöchen liebe Anna,\nDanke für deinen Support hier auf Instagram, indem du mich in meinen Storys verfolgst, hilfst du mir tatsächlich sehr 🤗\nAls kleines Dankeschön möchte ich dir ein paar Tester von unseren neuen Düften schicken und dich bitten mir ein ehrliches Feedback dazu abzugeben, welches ich im Nachhinein anonym für Werbung nutzen darf🥰\nVielen Dank für deine Unterstützung und schön, dich auf meinem Profil zu haben 🫶🏼\nLiebe Grüße, {Ich} 🌸"], ["Facebook Mama-Gruppen: 10x Textvorlage in Kommentaren schicken", "Huhu 🤗, hab deinen Kommentar in der Mama Gruppe gelesen und bin da ganz deiner Meinung .. wie alt sind deine Kinder dann ? Dachte mir ich folge dir einfach mal. Hoffe das war okay 🤭 ?\nGLG {Ich}"], ["Textvorlage an 10 Menschen schicken, die eure Story schauen", "Huhu.. hab gesehen, dass du immer fleißig meine Storys schaust 🤗. Freut mich voll 🥰\nWürde dir gerne als kleines Dankeschön ein paar unserer neuen Parfüm Pröbchen zuschicken 💝 - natürlich kostet dich das nix.. Ist das für dich okay ? LG"], ["Reel von eurem Vormittag oder Tag machen", ""], ["Textvorlage an alle, die heute zurückfolgen", "Huhu.. alles gut bei dir ? Du bist auch Chogan Beraterin 🥰 stimmt's ?\nGLG {Ich}"], ["Textvorlage an 3 Personen aus der Namensliste schicken", "Huhu, bin gerade durch mein Handy gescrollt und habe bemerkt, dass ich mich schon ewig nicht mehr bei dir gemeldet habe 🙈 bzw wir ja schon ewig nicht mehr geschrieben haben 😯..\nWie geht's euch denn so ? 🤗\nLG"], ["Produkt der Woche in der Story vorstellen", ""], ["Kundenfeedback zu Produkt oder Koffer posten", ""], ["TikTok: Produkttester suchen und 10 Leute anschreiben", "Suchfunktion „Produkttester“ eingeben, in den Kommentaren 10 Leute anschreiben.\n\nHuhu Tina 👀\nHabe gerade deinen Kommentar gelesen, dass du eventuell Produkte testen würdest? 😍\nWärst du auch daran interessiert kostenlos Parfüm zu testen und mir Feedback zu geben bzw das in deinem Profil vorzustellen?\nGLG {Ich} 🤗"], ["Am Coaching teilnehmen oder ein Coaching anschauen", ""], ["Alle mit Koffer unterwegs fragen: Wäre Business etwas?", "Egal ob ja oder nein: Antwort privat an Dany."], ["WhatsApp-Kontakte ganz nach unten scrollen und 4 Leute anschreiben", "Hey hey .. hab hier gerade durchgescrollt und gesehen dass wir ja schon ewig nicht mehr geschrieben haben 😮.. Mensch wie geht es dir denn so 🥰 ? Seid ihr auch schon im Urlaub gewesen oder habt ihr noch was geplant? LG {Ich}"], ["Facebook: 5–10 neuen Leuten folgen und mindestens 5-mal die Textvorlage schicken. Vorher Profil prüfen, ob sie schon Chogan-Beraterin ist", "Hey hey .. du wurdest mir als Freund angezeigt. Ich kenne dich auch irgendwo her 🤔 komme nur absolut nicht drauf woher 🙈😅.. weißt es du vielleicht?\nHoffe es war okay mit der Freundschaftsanfrage ?\nGLG {Ich}"], ["Ein Chogan-Produkt in der Story und im Status vorstellen", ""], ["Textvorlage an 5 Leute schicken, die euch folgen", "Hey du Liebe! 🥰\nWie schön, dass du mir folgst\nich freu mich wirklich sehr darüber! 🫶\n\nAktuell verschicke ich ein paar kleine Testpakete ganz unverbindlich, ohne Kaufverpflichtung.\nMagst du auch eins testen und mir danach ganz offen sagen, wie dir die Produkte gefallen haben? 💌✨\nDein ehrliches Feedback hilft mir sehr weiter und wird natürlich anonym genutzt z. B. für meine Werbung oder Empfehlungen.\nHättest du Lust dabei zu sein? 😍\nIch würd mich mega freuen!\nLiebe Grüße\n🌸"], ["10 Leuten in Facebook-Parfümgruppen schreiben", "Hallöchen!\nIch habe dich in der Parfüm Gruppe gesehen und gehe davon aus, dass du Parfüm trägst und magst 🥰\nWenn ich dir ein Paar Düfte von meiner Partnerfirma Chogan als kostenlose Probe zuschicken würde, testest du sie dann für mich und gibst mir dein ehrliches Feedback ab? 😊\nEin positives Feedback kann ich dann zum werben anonym veröffentlichen 🥰\nDamit würdest du mich sehr unterstützen 💗\nLiebe Grüße,"], ["Video „Essencel“ in der App anschauen", ""], ["Smart-Order-Link für eure VIPs erstellen", ""], ["Ein unbekanntes Produkt in den Warenkorb legen", "Ein Produkt, das ihr noch nicht kennt und testen wollt."], ["Produkt in der Story vorstellen und Textvorlage an alle, die es gesehen haben", "Huhu.. habe gesehen, dass du meine Story mit dem ... angeschaut hat .. ich würde davon 5 Pröbchen verschenken.. möchtest du davon vielleicht eines haben ? LG {Ich}"], ["Follow-up bei allen, denen ihr zuletzt Pröbchen gesendet habt", ""], ["Umfrage: Was hasst ihr am meisten beim Putzen?", "Bietet dafür einen Reiniger an."], ["Business-Flyer mit den Konditionen erstellen", ""], ["Beste Freundin bitten, einen Flyer in ihrer Story zu teilen", ""], ["Ein Reel erstellen", ""], ["Umfrage: Was hasst ihr am meisten an eurem Beruf?", "Kommt ins Gespräch. Zum Beispiel: Arbeitszeiten, wenig Geld, den Chef, Arbeitskollegen."], ["Winter-Probepakete anbieten", ""], ["Stelle deinen Duft des Tages vor und biete Pröbchen davon an", ""], ["Bei mindestens 1 aufgewärmten Person fragen: „Darf ich dich um einen Gefallen bitten?“", ""], ["Geht gezielt in Parfümgruppen", "Gebt mal ganz gezielt bei Amazon, eBay, Google und vor allem auf Social Media Begriffe rund um Parfüm in die Suche ein. 🔍 Ob Markendüfte, Duftzwillinge oder andere Parfümfirmen – schaut euch dazu ein paar Beiträge an.\n\nDadurch kann sich euer Algorithmus in den nächsten Tagen anpassen und euch häufiger Parfümwerbung und passende Beiträge anzeigen. 👀✨\n\nSchaut dort dann in die Kommentare: Wer schreibt, dass er den Duft liebt oder selbst trägt? 🥰 Mit diesen Menschen könnt ihr Kontakt aufnehmen, ins Gespräch kommen und unsere Pröbchen und den Duftkoffer zum Testen anbieten. 🧳💕"]];
 var NW_FIX=["5 neue Gespräche starten",""];
 var TODO_NETW=[["Flyer erstellen: „Werde Berater“, zum Ausdrucken oder Drucken lassen",""],["Einen Flyer von dir mit Bild erstellen, plus die Konditionen vom Business",""],["5 fremde Menschen auf Instagram aussuchen, ihr Profil studieren und darüber ins Gespräch kommen",""],["Coaching anschauen",""],["Ein Kaffee-Date für die kommende Woche ausmachen",""],["In die Info-Gruppe einladen",""],["3 eingeschlafene Kontakte suchen und durch einen Vorwand wieder ins Gespräch kommen",""],["Deine Instagram-Storys aktiv beobachten: Wenn jemand etwas zum Geburtstag postet, ein kleines Geschenk anbieten (Wohlfühlpaket)",""],["Sprechstory und Koffer zeigen, mit Button „Wer ihn haben will“","Wenn keine Reaktion, dann die Views anschreiben:\nHab gesehen, du hast die Story gesehen. Was hast du so für Lieblingsdüfte? (etwas, um ins Gespräch zu kommen)"],["Bestehende Kunden anschreiben und aktuelle Düfte der Saison anbieten",""],["Bei 3 Leuten vom Kontaktieren tiefer ins Gespräch kommen und den Schmerzpunkt erfahren (z. B. kein Urlaub, Finanzziel, viel zu Hause mit den Kindern, kommt nicht raus)",""],["3 Kontakte aus der Namensliste suchen, die du aufgewärmt hast, und über einen Vorwand wieder weiter aufwärmen",""],["3 Sprachnachrichten verschicken: Was ich mache, hab ich mir überlegt, könnte auch was für dich sein. Magst du es dir mal anhören?",""],["Alle Namen in die Namensliste eintragen, mit denen du bisher geschrieben hast",""],["Das Infovideo an 2 Personen weiterschicken",""],["Infogruppe nachfassen","Huhu 😊 nochmal vielen lieben Dank, dass du mir gestern diesen riesen Gefallen getan und bei unserer Info-Runde dabei warst! 🥰💗\nHattest du schon kurz die Gelegenheit, dir das Video anzuschauen? 😊 Würde mich ja doch total interessieren, wie dein Eindruck davon war 🤭"],["Eine Story machen, z. B. wie du zu Hause auf der Couch sitzt mit Handy in der Hand, plus Button: Wer könnte sich auch so vorstellen, sein Geld zu verdienen?",""],["2 Kontakte ansprechen, die du bereits aufgewärmt hast (mit Textvorlage)",""],["Ghosting-Text an mindestens 5 Personen schicken, die nicht geantwortet haben", "Huhu! 😊\nIch dachte, ich klopf nochmal bei dir an 🙃\nWahrscheinlich ist meine Nachricht untergegangen. Das passiert hier schnell mal, kenn das von mir selber 🫣😅\n\nOder hab ich was Falsches gesagt?"], ["Namensliste aktualisieren und wieder auf Vordermann bringen", ""], ["Personen aus der Namensliste, die zum Business Nein gesagt haben, unverbindlich fragen, wie es ihnen geht", ""], ["Das Infovideo privat an eine Person verschicken", ""], ["5 Kontakte aus der Namensliste aufwärmen, die einen Job gebrauchen könnten", ""], ["Story posten: Zeige, wie einfach sich dein Business in den Alltag integrieren lässt", ""], ["Story: Den Koffer zeigen und fragen, wer sich so auch sein Geld verdienen möchte", ""], ["Heute Abend mindestens 1 Person in die Info Business einladen (Textvorlage)","",[3,0]],["Story: Zur Business-Inforunde einladen", "", [3,0]], ["5 Personen kontaktieren, die einen Job suchen (z. B. auf TikTok)", "Huhu, ich hoffe, es geht dir gut 😊\nIch habe gesehen, du suchst, glaube ich, einen Nebenjob? 🙂 Ist das noch aktuell oder hast du da mittlerweile schon etwas Passendes gefunden? 🤗\nGanz liebe Grüße\n{Ich} 🌸"], ["Flyer mit den Konditionen vom Business erstellen und posten", ""], ["In der Namensliste schauen, mit wem du über das Business gesprochen hast, und 2 Personen kontaktieren", "Huhu, ich hoffe, dir geht es gut soweit 😊\nHast du mittlerweile schon einen passenden Nebenjob für dich gefunden? 🙂\nGanz liebe Grüße\n{Ich} 🌸"]];
 /* Unterschrift: immer der eigene Name */
@@ -2514,6 +2646,8 @@ function ensureStd(){
   S.todos.forEach(function(y){if(y.t==='Heute Abend mindestens 2 Personen in die Info Business einladen (Textvorlage)')y.t='Heute Abend mindestens 1 Person in die Info Business einladen (Textvorlage)'});
   S.todos.forEach(function(y){if(/^(Am )?Coaching heute( Abend)? teilnehmen$/i.test(y.t||'')||y.t==='Ein Coaching anschauen / nachschauen')y.t='Am Coaching teilnehmen oder ein Coaching anschauen'});
   S.todos.forEach(function(y){if(y.t==='Storytelling: Was war euer Weg und warum habt ihr angefangen?')y.t='Storytelling: Was war dein Weg und warum hast du angefangen?';if(y.t==='Storytelling: Was war dein Weg und warum hast du angefangen?'&&(!y.x||y.x==='Was ist daraus geworden?')){var m1=TODO_IDEAS.concat(TODO_NETW).filter(function(z){return z[0]===y.t})[0];if(m1)y.x=m1[1]}});
+  S.todos.forEach(function(y){if(y.t==='Ein Produkt über Chogan vorstellen')y.t='Ein Chogan-Produkt in der Story und im Status vorstellen'});
+  S.todos.forEach(function(y){if(y.t==='Facebook: 20 vorgeschlagenen Leuten folgen und Textvorlage schicken')y.t='Facebook: 5–10 neuen Leuten folgen und mindestens 5-mal die Textvorlage schicken. Vorher Profil prüfen, ob sie schon Chogan-Beraterin ist'});
   S.todos.forEach(function(y){if(y.t==='Facebook: in 3 WhatsApp-Gruppen neue Kontakte knüpfen'&&(!y.x||y.x==='Nicht in alle die gleichen Gruppen.'||/^Tritt in verschiedene Facebook-Gruppen ein/.test(y.x))){var m0=TODO_NETW.concat(TODO_IDEAS).filter(function(z){return z[0]===y.t})[0];if(m0)y.x=m0[1]}});
   S.todos.forEach(function(y){if(!y.x&&!y.done){var m=TODO_NETW.filter(function(z){return z[0]===y.t&&z[1]})[0];if(m)y.x=m[1]}});
   if(S.kdOff!==1){S.kdOff=1;S.todos=S.todos.filter(function(y){return y.done||y.t!=='3x Textvorlage an Kunden privat schicken'});save()}
@@ -2727,7 +2861,7 @@ function repNext(r,day,base){
   var d0=parse(base);
   if(r.t==='d')return addDays(base,1);
   if(/^n\d+$/.test(r.t))return addDays(base,+r.t.slice(1));
-  if(r.t==='m'){var dd=parse(day).getDate(),y=d0.getFullYear(),m=d0.getMonth()+1,n=new Date(y,m,1),last=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();n.setDate(Math.min(dd,last));return ymd(n)}
+  if(r.t==='m'){var dd=parse(day).getDate(),y=d0.getFullYear(),m=d0.getMonth()+(d0.getDate()<dd&&ymd(d0)>day?0:1),n=new Date(y,m,1),last=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();n.setDate(Math.min(dd,last));return ymd(n)}
   var days=(r.days&&r.days.length)?r.days:[parse(day).getDay()],i,c;
   for(i=1;i<=7;i++){c=addDays(base,i);if(days.indexOf(parse(c).getDay())>=0&&(r.t==='w'||((parse(c)-mondayOf(d0))/864e5)<7))return c}
   var mon=addDays(ymd(mondayOf(d0)),r.t==='w2'?14:7);
@@ -2792,7 +2926,7 @@ function nwObj(id){
 function bizSum(id){var h=nwObj(id);return h?nwSum(h.o):''}
 function nwWarmDue(){
   var t=today(),r=nwState().list.filter(function(p){return p.warm&&p.warm<=t}),seen={};
-  S.contacts.forEach(function(c){if(c.biz&&c.biz.warm&&c.biz.warm<=t)r.push({id:c.id,name:c.name,steps:c.biz.steps,view:c.biz.view,why:c.biz.why,warm:c.biz.warm})});
+  S.contacts.forEach(function(c){if(c.biz&&c.biz.warm&&c.biz.warm<=t)r.push({id:c.id,name:c.name,steps:c.biz.steps,view:c.biz.view,why:c.biz.why||c.biz.say,warm:c.biz.warm})});
   (S.loans||[]).forEach(function(l){if(l.biz&&l.biz.warm&&l.biz.warm<=t&&!loanContact(l))r.push({id:l.id,name:loanName(l),steps:l.biz.steps,view:l.biz.view,why:l.biz.why,warm:l.biz.warm})});
   return r;
 }
@@ -2801,9 +2935,20 @@ function openNwPerson(id){
   var sb=function(k,t){return '<button class="chip" data-act="nwst" data-s="'+k+'" data-id="'+p.id+'">'+t+'</button>'};
   openSheet(head(esc(p.name))+'<p class="meta" style="margin-top:0">'+(p.plat?esc(p.plat)+' · ':'')+'gemeldet '+short(p.d)+'</p>'+
     '<p class="eyebrow" style="margin:10px 0 6px">Was ist passiert?</p><div class="chips" style="margin:0 0 14px">'+sb('none','Keine Antwort')+sb('reply','Antwort bekommen')+sb('talk','Im Gespräch')+sb('later','Später')+sb('no','Kein Interesse')+'</div>'+
-    '<div class="actions"><button class="btn primary" data-act="nwcard" data-id="'+p.id+'">Business-Verlauf'+(nwSum(p)?' ✓':'')+'</button></div>'+(nwSum(p)?'<p class="meta">'+esc(nwSum(p))+'</p>':''));
+    '<div class="actions"><button class="btn primary" data-act="nwcard" data-id="'+p.id+'">Business'+(nwSum(p)?' ✓':'')+'</button></div>'+(nwSum(p)?'<p class="meta">'+esc(nwSum(p))+'</p>':''));
 }
+/* Business gibt es pro Person nur einmal. Alte Angaben aus dem früheren „Business-Verlauf“ (Begründung / Notiz, auch wenn sie nur am Koffer hing) kommen in die Spalte „Bemerkung“ */
+function bizJoin(a,b){a=String(a||'').trim();b=String(b||'').trim();var x=a.toLowerCase(),y=b.toLowerCase();return !b||x.indexOf(y)>=0?a:!a||y.indexOf(x)>=0?b:a+' | '+b}
+function bemAdd(c,t){t=impTxt(t);if(!t)return;var b=cellVal0(c,'bem');if(b.toLowerCase().indexOf(t.toLowerCase())<0)setNoteVal(c,'bem',b?b+' · '+t:t)}
+function bizUnify(){
+  var ch=false;
+  (S.loans||[]).forEach(function(l){var z=l.biz;if(!z||!(z.why||z.say||z.view||z.state||(z.steps&&Object.keys(z.steps).some(function(k){return k!=='koffer'}))))return;var c=loanContact(l);if(!c)return;
+    c.biz=c.biz||{state:'',date:''};c.biz.say=bizJoin(c.biz.say,z.say);bemAdd(c,z.why);c.biz.steps=Object.assign({},z.steps,c.biz.steps);if(!c.biz.view&&z.view){c.biz.view=z.view;c.biz.viewSet=z.view}if(!c.biz.state&&z.state){c.biz.state=z.state;c.biz.date=z.date||today()}if(!c.biz.warm&&z.warm)c.biz.warm=z.warm;
+    delete l.biz;ch=true});
+  S.contacts.forEach(function(c){if(c.biz&&c.biz.why){bemAdd(c,c.biz.why);delete c.biz.why;ch=true}});
+  if(ch){try{save()}catch(e){}}}
 function openNwCard(id){
+  if(byId(id)){openBizAns(id);return}
   var h=nwObj(id);if(!h)return;var p=h.o;
   if(h.kind!=='n'&&(h.c?personKoffer(h.c).length:true)&&!(p.steps&&p.steps.koffer)){p.steps=Object.assign({},p.steps||{},{koffer:today()})}
   var steps=Object.assign({},p.steps||{}),view=p.view||'',why=p.why||'';
@@ -2946,6 +3091,22 @@ function openNwAdd(){
   }
   draw();
 }
+/* Ghosting-Text bei einem Kontakt: Text wählen, Datum festhalten, Erinnerung setzen */
+function openGh(id){
+  var c=byId(id);if(!c)return;var l=tplAll().filter(function(t){return t.c==='Ghosting-Texte'}),i=0,w=7,g=ghLast(c),tx=function(){return l[i]?fill(l[i].x,c):''};
+  openSheet(head('👻 Ghosting-Text: '+esc(first(c.name)))+(g?'<p class="hint" style="margin:-4px 0 10px">Zuletzt verschickt am '+short(g.d)+(c.gh.length>1?' ('+c.gh.length+' Mal insgesamt)':'')+'</p>':'')+
+    (l.length?'<p class="eyebrow">1. Text auswählen</p><div class="chips" id="gh_t" style="flex-wrap:wrap;margin:0 0 8px">'+l.map(function(t,k){return '<button type="button" class="chip'+(k?'':' on')+'" data-k="'+k+'">'+esc(t.t)+'</button>'}).join('')+'</div><div id="gh_x" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.4;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px"></div><div class="actions" style="margin:0 0 16px"><button type="button" class="btn" id="gh_c">Text kopieren</button>'+(c.phone?'<a class="btn" id="gh_w" target="_blank" rel="noopener">WhatsApp öffnen</a>':'')+'</div>':'')+
+    '<label class="field"><span>2. Verschickt am</span><input type="date" id="gh_d" value="'+today()+'" max="'+today()+'"></label>'+
+    '<p class="eyebrow">3. Wann soll ich dich wieder erinnern?</p><div class="chips" id="gh_r" style="flex-wrap:wrap;margin:0 0 14px">'+[[3,'In 3 Tagen'],[7,'In 1 Woche'],[14,'In 2 Wochen'],[30,'In 1 Monat'],[0,'Gar nicht']].map(function(x){return '<button type="button" class="chip'+(x[0]===w?' on':'')+'" data-w="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
+    '<button type="button" class="btn primary block" id="gh_s">Ghosting-Text verschickt ✓</button>');
+  var dr=function(){if(!l.length)return;$('#gh_x').textContent=tx();var a=$('#gh_w');if(a)a.href=waUrl(c.phone,tx())},on=function(box,b){Array.prototype.forEach.call(box.children,function(x){x.classList.toggle('on',x===b)})};dr();
+  if(l.length){$('#gh_t').addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(!b)return;i=+b.dataset.k;on(this,b);dr()});$('#gh_c').addEventListener('click',function(){copy(tx())})}
+  $('#gh_r').addEventListener('click',function(e){var b=e.target.closest('[data-w]');if(!b)return;w=+b.dataset.w;on(this,b)});
+  $('#gh_s').addEventListener('click',function(){var d=$('#gh_d').value||today(),n=w?addDays(d,w):null;if(n&&n<=today())n=addDays(today(),1);
+    c.gh=c.gh||[];c.gh.push({d:d,t:l[i]?l[i].t:''});c.log=c.log||[];c.log.unshift({d:d,k:'follow',t:'Ghosting-Text verschickt'+(l[i]?': '+l[i].t:'')});
+    c.next=n;c.why=n?'Ghosting-Text: nochmal melden':'';
+    (S.psend||[]).forEach(function(x){if(x.cid===c.id||(!x.cid&&nkey(x.name)===nkey(c.name))){if(n)x.wait=n;else x.wait=addDays(today(),3650)}});
+    save();closeSheet();render();toast('Gespeichert: verschickt am '+short(d)+(n?'. Erinnerung am '+short(n):''))})}
 function openGhost(id){
   var p=nwState().list.filter(function(x){return x.id===id})[0];if(!p)return;
   var fake={name:p.name};
@@ -3015,7 +3176,7 @@ function nlMove(id,tid,after){
     if(!dr)return;e.preventDefault();var t=e.touches[0],el=document.elementFromPoint(t.clientX,t.clientY),tr=el&&el.closest&&el.closest('#nl_list table.ueb tbody tr');
     if(tr&&tr!==dr.tr){var r=tr.getBoundingClientRect(),af=t.clientY>r.top+r.height/2,p=tr.parentNode;
       if(af){if(tr.nextElementSibling!==dr.tr)p.insertBefore(dr.tr,tr.nextElementSibling)}else{if(tr.previousElementSibling!==dr.tr)p.insertBefore(dr.tr,tr)}dr.moved=true}
-    if(t.clientY<90)window.scrollBy(0,-14);else if(t.clientY>innerHeight-130)window.scrollBy(0,14);
+    var sw=dr.tr.closest('.nlw'),sr=sw&&sw.getBoundingClientRect();if(sw){if(t.clientY<Math.max(sr.top,0)+60)sw.scrollTop-=14;else if(t.clientY>Math.min(sr.bottom,innerHeight-90)-40)sw.scrollTop+=14}
   },{passive:false});
   function stop(){if(lp){clearTimeout(lp.t);lp=null}if(!dr)return;var d=dr;dr=null;swallow=true;setTimeout(function(){swallow=false},500);
     ['outline','background','boxShadow','position','zIndex','opacity'].forEach(function(k){d.tr.style[k]=''});
@@ -3113,13 +3274,18 @@ function nlZoomApply(){
   var box=document.getElementById('nl_list');if(!box)return;var t=box.querySelector('table.ueb,table.tbl');if(!t)return;
   var wrap=t.parentElement;wrap.style.touchAction='pan-x pan-y';
   var z=+S.profile.nlZoom;
-  if(!z){var f=nlFit(t);z=window.nlAllView?f:Math.min(1,Math.max(.7,f))}
+  if(!z){var f=nlFit(t);z=f}
   nlFill(t,z);
   t.style.zoom=z;
-  if(!box.querySelector('.nlz'))wrap.insertAdjacentHTML('beforebegin','<div class="nlz" style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><button type="button" class="chip" data-z="-" style="min-width:44px">−</button><button type="button" class="chip" data-z="fit" style="flex:1">Alles auf einen Blick</button><button type="button" class="chip" data-z="+" style="min-width:44px">+</button></div><p class="hint" style="margin:-4px 0 8px;font-size:12px">Mit zwei Fingern auseinanderziehen zum Vergrößern, zusammenschieben zum Verkleinern. Namen verschieben: Namen kurz gedrückt halten, dann nach oben oder unten ziehen. Falsche Spalte? Feld kurz gedrückt halten und in die richtige Spalte ziehen. Farbe: Feld antippen und Farbe wählen.</p>');
+  if(!box.querySelector('.nlz'))wrap.insertAdjacentHTML('beforebegin','<div class="nlz" style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><button type="button" class="chip" data-z="-" style="min-width:44px">−</button><button type="button" class="chip" data-z="fit" style="flex:1">Alles auf einen Blick</button><button type="button" class="chip" data-z="+" style="min-width:44px">+</button></div>');if(!box.querySelector('.nltip'))wrap.insertAdjacentHTML('afterend','<details class="nltip" style="margin:8px 0;font-size:13px"><summary style="cursor:pointer;color:var(--muted);padding:4px 0">Tipps zum Vergrößern, Verschieben und Färben</summary><p class="hint" style="margin:4px 0 0;font-size:13px">Mit zwei Fingern auseinanderziehen zum Vergrößern, zusammenschieben zum Verkleinern. Namen verschieben: Namen kurz gedrückt halten, dann nach oben oder unten ziehen. Falsche Spalte? Feld kurz gedrückt halten und in die richtige Spalte ziehen. Farbe: Feld antippen und Farbe wählen.</p></details>');
 }
 (function(){
-  var _fn=fillNamen;fillNamen=function(){_fn.apply(this,arguments);try{nlZoomApply()}catch(e){}};
+  var _fn=fillNamen,nls;try{nls=JSON.parse(localStorage.getItem('dr.nls')||'null')}catch(e){}nls=nls||{t:0,l:0,k:'alle|'};
+  /* Beim neuen Aussehen einmal die alten Spaltenbreiten und den alten Zoom zurücksetzen */
+  if(S.profile&&S.profile.nlV!==3){var cw=S.profile.colW||{};UEB.forEach(function(x){delete cw[x[0]]});S.profile.nlZoom=0;S.profile.nlV=3}
+  fillNamen=function(){_fn.apply(this,arguments);try{nlZoomApply()}catch(e){}
+    var w=document.querySelector('#nl_list .nlw'),k=nlFilter+'|'+nlQuery;if(!w)return;if(nls.k!==k)nls={t:0,l:nls.l,k:k};w.scrollTop=nls.t;w.scrollLeft=nls.l};
+  var nt=0;document.addEventListener('scroll',function(e){var w=e.target;if(!w.classList||!w.classList.contains('nlw'))return;nls.t=w.scrollTop;nls.l=w.scrollLeft;clearTimeout(nt);nt=setTimeout(function(){try{localStorage.setItem('dr.nls',JSON.stringify(nls))}catch(x){}},250)},true);
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.nlz [data-z]');if(!b)return;var t=document.querySelector('#nl_list table.ueb,#nl_list table.tbl');if(!t)return;
     var z=parseFloat(t.style.zoom)||1,v=b.dataset.z;
     if(v==='fit'){S.profile.nlZoom=0;window.nlAllView=true;z=nlFit(t)}else{z=Math.max(.25,Math.min(2.5,z*(v==='+'?1.25:0.8)));S.profile.nlZoom=z}
@@ -3141,7 +3307,7 @@ function nlZoomApply(){
 })();
 function openCols(){
   var ueb=nlView==='ueb',list=ueb?UEB.filter(function(x){return x[0]!=='name'}).map(function(x){return [x[0],x[1],Math.round(x[2]*6.4)]}):COLS.map(function(x){return [x[0],x[1],170]}).concat([['phone','Nummer',140]]);
-  list.unshift(['name','Name',ueb?Math.round(16*7.6):120]);
+  list.unshift(['name','Name',ueb?Math.round(21*6.4):120]);
   openSheet(head('Spalten anpassen')+'<p class="hint" style="margin:0 0 8px">Haken weg = Spalte ausblenden. Mit − und + machst du eine Spalte schmaler oder breiter. In der Tabelle geht es auch direkt: den kleinen Strich rechts in der Spaltenüberschrift festhalten und zur Seite ziehen.</p><div class="colsbox"></div><div class="actions"><button type="button" class="btn" id="cl_reset">Alles zurücksetzen</button></div>');
   var box=document.querySelector('#sheet .colsbox');
   function draw(){box.innerHTML=list.map(function(x){var h=colHidden(x[0]),w=cwGet(x[0],x[2]);
@@ -3914,7 +4080,7 @@ function vMehr(){
     '<div class="actions">'+(hasLock()?'<button class="btn" id="k_change">PIN ändern</button><button class="btn danger" id="k_off">Sperre ausschalten</button>':'<button class="btn primary" id="k_set">PIN festlegen</button>')+'</div>'+
     '<div class="hr"></div><p class="eyebrow">Sicherung</p><p class="hint">'+(S.lastBackup?'Letzte Sicherung: '+short(S.lastBackup):'Noch nie gesichert')+'</p>'+
     '<div class="actions"><button class="btn primary" id="d_file">Sicherung als Datei speichern</button><button class="btn" id="d_out">Sicherung kopieren</button></div>'+
-    '<label class="btn" style="margin-top:10px;cursor:pointer">Sicherung aus Datei laden<input type="file" id="d_filein" hidden></label>'+
+    '<button type="button" class="btn" id="bk_cmp" style="margin-top:10px">Mit Sicherung vergleichen</button> <label class="btn" style="margin-top:10px;cursor:pointer">Sicherung aus Datei laden<input type="file" id="d_filein" hidden></label>'+
     '<label class="field" style="margin-top:14px"><span>Oder Sicherungstext einfügen</span><textarea id="d_in" placeholder="Sicherungstext hier einfügen"></textarea></label>'+
     '<button class="btn" id="d_restore">Wiederherstellen</button><p class="hint" style="margin-top:8px">Beim Wiederherstellen werden die Daten auf diesem Handy ersetzt. <b>Neues Handy:</b> Auf dem alten Handy „Sicherung als Datei speichern“ und dir die Datei schicken (WhatsApp oder E-Mail). Auf dem neuen Handy die Datei speichern, die App über denselben Link öffnen, hier auf „Sicherung aus Datei laden“ tippen und die Datei auswählen. Dann ist alles wieder da. Die App-Sperre gehört nicht zur Sicherung.</p>'+
     '<div class="hr"></div><p class="eyebrow">Löschen</p>'+
@@ -4031,7 +4197,7 @@ async function kUnzip(buf){
   for(var k=0;k<n;k++){
     var meth=kU16(b,p+10),csz=kU32(b,p+20),nl=kU16(b,p+28),el=kU16(b,p+30),cl=kU16(b,p+32),lo=kU32(b,p+42);
     var name=dec.decode(b.subarray(p+46,p+46+nl));p+=46+nl+el+cl;
-    if(!/^xl\/(sharedStrings\.xml|worksheets\/[^\/]+\.xml|workbook\.xml)$/.test(name))continue;
+    if(!/^xl\/(sharedStrings\.xml|worksheets\/[^\/]+\.xml|workbook\.xml|styles\.xml|theme\/theme1\.xml)$/.test(name))continue;
     var ds=lo+30+kU16(b,lo+26)+kU16(b,lo+28),raw=b.subarray(ds,ds+csz),u;
     if(meth===0)u=raw;else{var st=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));u=new Uint8Array(await new Response(st).arrayBuffer())}
     out[name]=dec.decode(u);
@@ -4122,13 +4288,54 @@ function vBestand(){var n=0;(S.stock||[]).forEach(function(x){n+=(+x.qty||0)});$
 var MSGS=[{"id": "m20261221", "d": "2026-12-21", "t": "Neu in der App 🎉", "x": "Huhu ihr Lieben, ab jetzt findet ihr hier unten unter „Nachrichten“ alle Neuigkeiten zur App. Neu sind zum Beispiel „Aufwärmen“ bei Networken, die eigene Kategorie im Bestand und die Anleitung zum Importieren eurer Handy-Kontakte unter „Mehr“. Wenn oben „Änderung wurde vorgenommen“ steht, tippt bitte auf „Jetzt aktualisieren“.\nLiebe Grüße, Dany"}];
 function msgUnread(){var r=S.msgRead||{};return MSGS.filter(function(m){return !r[m.id]}).length}
 function msgBadge(){var b=document.getElementById('msg_n');if(!b)return;var n=msgUnread();b.hidden=!n;b.textContent=n>9?'9+':String(n)}
+/* Alle Textvorlagen an einem Ort: eigene Vorlagen und die fertigen Texte aus den To-Dos. [Anfang der To-Do-Überschrift, Titel, Bereich, Anfang der Nachricht, falls davor eine Anleitung steht] */
+var TPLX=[
+['Auf Facebook 5 Personen','Facebook: Duft gesucht, Probe anbieten','Erstkontakt'],['Instagram: nach „Beauty','Instagram: Beauty-Beitrag gelesen','Erstkontakt','Hallo (Name)'],['15 Freunden von','Freunden von Freunden folgen','Erstkontakt','Hey hey'],['10x Textvorlage in der Rezepte','Facebook: Rezeptegruppe','Erstkontakt'],['Facebook Putzgruppen','Facebook: Putzgruppe','Erstkontakt'],['Facebook Mama','Facebook: Mama-Gruppe','Erstkontakt'],['TikTok: Produkttester','TikTok: Produkttester','Erstkontakt','Huhu Tina'],['Facebook: 5–10','Facebook: als Freund vorgeschlagen','Erstkontakt'],['10 Leuten in Facebook','Facebook: Parfümgruppe','Erstkontakt'],['Textvorlage an alle, die heute','Schon Chogan-Beraterin?','Erstkontakt'],
+['Vorlage an Personen schicken','Danke fürs Anschauen von Story und Reel','Follower & Storys'],['Textvorlage an 3 Leute, die eure','Danke für Likes bei Story und Status','Follower & Storys'],['Textvorlage an 10 Menschen','Schaut immer deine Storys','Follower & Storys'],['Textvorlage an 5 Leute','Folgt dir neu: Testpaket anbieten','Follower & Storys'],['Produkt in der Story vorstellen','Hat deine Produkt-Story gesehen','Follower & Storys'],['Sprechstory und Koffer','Hat deine Koffer-Story gesehen','Follower & Storys','Hab gesehen',' (etwas, um'],
+['Ghosting-Text an 10','Nochmal anklopfen (keine Antwort)','Ghosting-Texte'],['Ghosting-Text an mindestens','Nochmal anklopfen, andere Fassung','Ghosting-Texte'],['Textvorlage an 2 Kontakte','Aufwärmen: um einen Gefallen bitten','Nachfassen'],['Namensliste durchgehen: 10','Musste an dich denken','Nachfassen','Huhu..'],['Textvorlage an 3 Personen aus','Lange nicht gemeldet','Nachfassen'],['WhatsApp-Kontakte ganz','Lange nicht geschrieben (WhatsApp)','Nachfassen'],
+['Follow-up an alle, die erst','Pröbchen angekommen?','Pröbchen'],['20 Pröbchen fertig','Pröbchen zum Verteilen mitgeben','Pröbchen','Huhu..','\n\n*Text'],
+['Info-Video an eine','Gefallen: Infovideo schicken (Sprachnachricht)','Business','Hey hey'],['Infogruppe nachfassen','Nach der Info-Runde nachfragen','Business'],['5 Personen kontaktieren, die','Sucht einen Nebenjob','Business'],['In der Namensliste schauen','Schon einen Nebenjob gefunden?','Business']];
+var tplQ='';
+function tplAll(){
+  var out=[],have={},nz=function(t){return String(t||'').toLowerCase().replace(/[^a-zäöüß]+/g,'')},ig=/gutschein/i;
+  (S.templates||[]).forEach(function(t){if(ig.test(t.title+' '+t.text)||!String(t.text||'').trim())return;have[nz(t.text)]=1;out.push({k:t.id,t:t.title,x:t.text,c:/ghosting/i.test(t.title)&&t.cat==='Nachfassen'?'Ghosting-Texte':/^bz/.test(t.id)&&t.cat==='Nachfassen'?'Business':(CATS.indexOf(t.cat)>=0?t.cat:'Nachfassen'),own:1})});
+  var src=TODO_IDEAS.concat(TODO_NETW);
+  TPLX.forEach(function(d,i){var z=src.filter(function(y){return y[1]&&y[0].indexOf(d[0])===0})[0];if(!z)return;var x=z[1],p;
+    if(d[3]&&(p=x.indexOf(d[3]))>0)x=x.slice(p);if(d[4]&&(p=x.indexOf(d[4]))>0)x=x.slice(0,p);
+    x=x.replace(/\(Name\)|Huhu Tina|liebe (Lena|Anna)\b/g,function(m){return m==='(Name)'?'{Name}':m==='Huhu Tina'?'Huhu {Name}':'liebe {Name}'}).replace(/(LG|Grüße,?) \{Name\}\s*$/,'$1 {Ich}').replace(/((?:GLG|LG|Grüße),?\s*)Dany(?![a-zäöü])/g,'$1{Ich}').trim();
+    if(have[nz(x)])return;have[nz(x)]=1;out.push({k:'x'+i,t:d[1],x:x,c:d[2]})});
+  return out}
+function tplList(){
+  var q=nlKey(tplQ),all=tplAll().filter(function(t){return !q||q.split(' ').every(function(w){return nlKey(t.t+' '+t.c+' '+t.x).indexOf(w)>=0})}),ho=window._ho||{};
+  if(!all.length)return '<div class="empty">Keine Vorlage gefunden.</div>';
+  var row=function(t){return '<button type="button" class="tpr" data-act="tplopen" data-id="'+t.k+'"><b>'+esc(t.t)+'</b><span>'+esc(t.x.replace(/ ?\{(Name|Ich)\}/g,'').replace(/\s+/g,' '))+'</span></button>'};
+  if(q)return '<div class="tpb">'+all.map(row).join('')+'</div>';
+  return CATS.map(function(c,i){var l=all.filter(function(t){return t.c===c});if(!l.length)return '';
+    return '<details class="sub" data-k="tpl'+i+'"'+(ho['tpl'+i]?' open':'')+' style="margin-bottom:8px"><summary><span>'+esc(c)+'</span><b>'+l.length+'</b></summary><div class="tpb" style="margin-top:8px">'+l.map(row).join('')+'</div></details>'}).join('')}
+function openTplView(k){
+  var t=tplAll().filter(function(x){return x.k===k})[0];if(!t)return;var nm=t.x.indexOf('{Name}')>=0;
+  openSheet(head(esc(t.t))+(nm?'<label class="field"><span>Vorname der Person (freiwillig)</span><input type="text" id="tv_n" autocomplete="off" placeholder="z. B. Lisa"></label>':'')+
+    '<div id="tv_x" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.45;margin:4px 0 14px"></div><div class="actions" style="margin:0"><button type="button" class="btn primary" id="tv_c">Text kopieren</button><button type="button" class="btn" id="tv_e">'+(t.own?'Bearbeiten':'Als eigene Vorlage anpassen')+'</button></div>');
+  var tx=function(){var v=nm?$('#tv_n').value.trim():'';return ichT(fill(t.x,v?{name:v}:null).replace(/ +,/g,','))},dr=function(){$('#tv_x').textContent=tx()};dr();
+  if(nm)$('#tv_n').addEventListener('input',dr);
+  $('#tv_c').addEventListener('click',function(){copy(tx())});
+  $('#tv_e').addEventListener('click',function(){if(t.own)openTpl(t.k);else openTpl(null,{title:t.t,cat:t.c,text:t.x})})}
+(function(){var st=document.createElement('style');st.textContent='.tpb{background:#fff;border:1px solid #D5D7DD;border-radius:12px;overflow:hidden}.tpr{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid #E3E4E8;padding:11px 12px;font:inherit;color:#1A1B1F;cursor:pointer}.tpr:first-child{border-top:0}.tpr b{display:block;font-size:15px}.tpr span{display:block;font-size:13px;color:#60636B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}';document.head.appendChild(st)})();
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='tp_q'){tplQ=e.target.value;$('#tp_l').innerHTML=tplList()}});
 function vMsg(){
-  $('#top').innerHTML='<h1>Nachrichten</h1><p>Neuigkeiten von Dany zur App und fürs Team</p>';
+  $('#top').innerHTML='<h1>Nachrichten</h1><p>Neuigkeiten von Dany und alle Textvorlagen</p>';
   var r=S.msgRead||{},l=MSGS.slice().sort(function(a,b){return String(b.d).localeCompare(String(a.d))});
-  var out=('')+(l.length?l.map(function(m){var neu=!r[m.id];return '<article class="card" style="'+(neu?'border:2px solid #E0352B':'')+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><h2 style="margin:0;font-size:17px">'+esc(m.t)+'</h2><span class="meta" style="white-space:nowrap">'+(neu?'<b style="color:#E0352B">Neu</b> · ':'')+short(m.d)+'</span></div><p style="margin:8px 0 0;white-space:pre-line">'+esc(m.x)+'</p></article>'}).join(''):'<div class="empty">Noch keine Nachrichten. Sobald es etwas Neues gibt, siehst du hier unten eine rote Zahl.</div>');
+  var one=function(m){var neu=!r[m.id];return '<article class="card" style="'+(neu?'border:2px solid #E0352B':'')+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><h2 style="margin:0;font-size:17px">'+esc(m.t)+'</h2><span class="meta" style="white-space:nowrap">'+(neu?'<b style="color:#E0352B">Neu</b> · ':'')+short(m.d)+'</span></div><p style="margin:8px 0 0;white-space:pre-line">'+esc(m.x)+'</p></article>'};
+  var old=l.slice(1).filter(function(m){return r[m.id]}),top=l.filter(function(m){return old.indexOf(m)<0});
+  var out='<h2 style="font-size:20px;margin:0 0 10px">Nachrichten</h2>'+(l.length?top.map(one).join('')+(old.length?'<details class="sub" data-k="msgold" style="margin:0 0 8px"><summary><span>Ältere Nachrichten</span><b>'+old.length+'</b></summary>'+old.map(one).join('')+'</details>':''):'<div class="empty">Noch keine Nachrichten. Sobald es etwas Neues gibt, siehst du hier unten eine rote Zahl.</div>')+
+    '<h2 style="font-size:20px;margin:30px 0 6px">Textvorlagen</h2><p class="hint" style="margin:0 0 8px">Bereich antippen, Vorlage auswählen, kopieren.</p><input type="search" id="tp_q" value="'+esc(tplQ)+'" placeholder="Vorlage suchen, z. B. Koffer" style="width:100%;margin-bottom:10px"><div id="tp_l">'+tplList()+'</div><div class="actions" style="margin:12px 0 0"><button type="button" class="btn primary" data-act="tnew">+ Eigene Vorlage</button></div>';
   S.msgRead=r;var ch=false;MSGS.forEach(function(m){if(!r[m.id]){r[m.id]=1;ch=true}});if(ch){try{save()}catch(e){}}
   return out}
+/* Nachrichten: beim Wiederkommen sind alle Bereiche zu und die Suche leer */
+function msgZu(){tplQ='';if(window._ho)Object.keys(window._ho).forEach(function(k){if(/^tpl\d|^msgold$/.test(k))delete window._ho[k]})}
 function render(){
+  if(tab!=='msg')msgZu();
+  try{bizUnify()}catch(e){}
   if(tab!=='koffer'){kxPl={};kxArr={}}if(tab!=='namen')nlR=false;
   applyAccent();applyBg();applyCalm();applyFs();document.body.classList.toggle('nlwide',tab==='namen');
   Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){b.setAttribute('aria-current',b.dataset.tab===(tab==='todo'?'mehr':tab)?'page':'false')});
@@ -4434,7 +4641,7 @@ function fuDue(){
 }
 function fuCards(){
   var l=fuDue();if(!l.length)return '';
-  var a=tplById('t9'),b=null;
+  var a=tplOr('t9'),b=null;
   var late=l.some(function(x){return x.o.fu<today()});
   return '<article class="card'+(late?' over':'')+'"><div class="row hd" style="cursor:default"><span class="name">Nach der Bestellung nachfassen</span><div class="badges"><span class="badge">'+l.length+'</span></div></div>'+
     '<p class="meta" style="margin:0 0 4px">Eine Woche nach der Bestellung: Ist alles gut angekommen?</p>'+
@@ -4449,7 +4656,7 @@ function fuCards(){
 }
 function ordCards(){
   var l=ordDue();if(!l.length)return '';
-  var tp=(S.templates||[]).filter(function(t){return t.id==='t8'})[0];
+  var tp=tplOr('t8');
   var txt=tp?tp.text:'';
   var late=l.some(function(x){return x.o.remind<today()});
   return '<article class="card'+(late?' over':'')+'"><div class="row hd"><span class="name">Nachbestellung nachfragen</span><div class="badges"><span class="badge">'+l.length+'</span></div></div>'+
@@ -4559,7 +4766,7 @@ function openResch(id){
   $('#rs_save').addEventListener('click',function(){
     var d=$('#rs_date').value;if(!d){toast('Bitte ein Datum auswählen.');return}
     c.next=d;c.why='';
-    ['probes','tests'].forEach(function(f){var p=proLast(c,f);if(p&&p.re&&!p.fb)p.re=d});
+    ['probes','tests'].forEach(function(f){var p=proLast(c,f);if(p&&!p.fb&&(p.re||(!p.asked&&!p.fromList&&d)))p.re=d});
     if(!c.log)c.log=[];c.log.unshift({d:today(),k:'note',t:'Termin verschoben auf '+short(d)});
     save();closeSheet();render();toast('Termin ist jetzt am '+short(d)+'.')});
 }
@@ -4570,10 +4777,9 @@ function lastNoteBox(c){
 }
 function openFollow(id){
   var c=byId(id);if(!c)return;
-  var pref={proebchen:'Pröbchen',interessent:'Nachfassen',kontakt:'Nachfassen',kunde:'Kunde',partner:'Team'}[c.type];
   var forceK=(window._fk===id);window._fk=null;
-  var isK=(cTags(c).indexOf('k')>=0||c.type==='kunde'||/Bestell/i.test(c.why||'')||forceK)&&tplById('t9');
-  var tpl=(isK&&tplById('t9'))||(pref==='Nachfassen'&&tplById('t3'))||S.templates.filter(function(t){return t.cat===pref&&!/^((nw|bz)\d|t2b?|t4)$/.test(t.id)})[0]||null;
+  var isK=(nlKunde(c)||/Bestell/i.test(c.why||'')||forceK);
+  var tpl=(isK&&tplOr(!forceK&&/Nachbestell/i.test(c.why||'')?'t8':'t9'))||tplOr('nf1');
   var days=3;
   var opts=[[1,'Morgen'],[3,'3 Tage'],[7,'1 Woche'],[14,'2 Wochen'],[30,'1 Monat'],[0,'Kein Termin']];
   openSheet(head('Nachfassen: '+esc(first(c.name)))+
@@ -4585,14 +4791,14 @@ function openFollow(id){
     (c.phone?'':'<p class="hint">Ohne Handynummer öffnet WhatsApp die Auswahl, wem du die Nachricht schickst. Die Nummer trägst du unter „Details“ ein.</p>')+
     '<div class="hr"></div>'+(isK?'<p class="eyebrow">Kleine Erinnerung (Nachbestellung)</p><p class="meta" style="margin:0 0 8px">Du musst nicht noch einmal nachfassen. Ich erinnere dich nur kurz daran. Standard: in 6 Monaten. Du kannst das Datum ändern.</p><div class="chips" id="f_kq" style="margin-bottom:10px"><button type="button" class="chip" data-m="3">3 Monate</button><button type="button" class="chip on" data-m="6">6 Monate</button><button type="button" class="chip" data-m="12">1 Jahr</button></div><label class="field"><span>Oder Datum auswählen</span><input type="date" id="f_kdate" value="'+addMonths(today(),6)+'" min="'+today()+'"></label>':'<p class="eyebrow">Danach nachfassen in</p>'+
     '<div class="chips" id="f_days">'+opts.map(function(o){return '<button class="chip'+(o[0]===days?' on':'')+'" data-d="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div>')+
-    '<label class="field" style="margin-top:14px"><span>'+(isK?'Was hat sie gesagt? Etwas Besonderes zur Bestellung? (optional)':'Was hat die Person gesagt? (optional)')+'</span><textarea id="f_note" style="min-height:80px" placeholder="'+(isK?'z. B. war sehr zufrieden, möchte den Duft nachbestellen':'z. B. will am Freitag antworten')+'"></textarea></label><p class="hint" style="margin:-6px 0 10px">Kommt automatisch in deine Namensliste.</p>'+
+    '<label class="field" style="margin-top:14px"><span>'+(isK?'Was hat sie gesagt? Etwas Besonderes zur Bestellung? (optional)':'Was hat die Person gesagt? (optional)')+'</span><textarea id="f_note" style="min-height:80px" placeholder="'+(isK?'z. B. war sehr zufrieden, möchte den Duft nachbestellen':'z. B. will am Freitag antworten')+'"></textarea></label>'+waPull('f_note',c,'follow',c.id)+'<p class="hint" style="margin:-6px 0 10px">Kommt automatisch in deine Namensliste.</p>'+
     '<button class="btn primary block" id="f_save">Als nachgefasst speichern</button>');
   var ok_=$('#f_ordk');if(ok_)ok_.addEventListener('click',function(){window._fk=id;openFollow(id)});
   var msg=$('#f_msg'),wa=$('#f_wa');
   if(!tpl){var fs=$('#f_tpl');fs.insertBefore(new Option('Vorlage wählen …',''),fs.firstChild);fs.value=''}
   function upd(){wa.href=waUrl(c.phone,msg.value)}
   function applyTpl(){var t=tplById($('#f_tpl').value);if(t)msg.value=fill(t.text,c);upd()}
-  applyTpl();
+  applyTpl();if(tpl&&!msg.value.trim()){msg.value=fill(tpl.text,c);upd()}
   $('#f_tpl').addEventListener('change',applyTpl);
   msg.addEventListener('input',upd);
   $('#f_copy').addEventListener('click',function(){copy(msg.value)});
@@ -4660,31 +4866,49 @@ function bziBind(){$('#bz_i').addEventListener('click',function(e){var b=e.targe
 function bziRead(z){var q=Object.assign({},z.steps||{}),neu=[],ch=false;Array.prototype.forEach.call($('#bz_i').children,function(x){var k=x.dataset.bi,on=x.classList.contains('on');if(on&&!q[k]){q[k]=today();neu.push(bziLbl(k));ch=true}else if(!on&&q[k]){delete q[k];ch=true}});if(ch)z.steps=q;return {ch:ch,t:neu.join(', ')}}
 function bziLbl(k){return BZI.filter(function(x){return x[0]===k})[0][1].replace(/^\S+ /,'')}
 function bziTxt(z,d){var q=(z&&z.steps)||{};return BZI.filter(function(x){return q[x[0]]}).map(function(x){return bziLbl(x[0])+(d&&typeof q[x[0]]==='string'?' '+short(q[x[0]]):'')})}
-function bizNote(o,old,t){if(t===old)return;var cur=noteVal(o,'Business');if(old&&cur.indexOf(old)>=0)setNoteVal(o,'biz',cur.replace(old,function(){return t}).replace(/^( \| )+|( \| )+$/g,''));else if(t)addNote(o,'biz',t)}
+function bizNote(o,old,t){if(t===old)return;var cur=noteVal(o,'Business'),op=String(old||'').split(' | ').map(function(x){return x.trim().toLowerCase()}).filter(Boolean);
+  if(op.length)setNoteVal(o,'biz',cur.split(' | ').filter(function(p){return op.indexOf(p.trim().toLowerCase())<0}).join(' | '));if(t)addNote(o,'biz',t);
+  /* Was aus dem Feld gelöscht oder überschrieben wurde, bleibt im Verlauf */
+  var weg=String(old||'').split(' | ').filter(function(p){return p.trim()&&String(t||'').toLowerCase().indexOf(p.trim().toLowerCase())<0});if(weg.length){o.log=o.log||[];o.log.unshift({d:today(),k:'note',t:'Business, vorher eingetragen: '+weg.join(' | ')})}}
 function bizBox(c){var z=c.biz||{},st=z.state||'';
   return '<div class="hr"></div><p class="eyebrow">💼 Business: Interesse?</p>'+bizChips(st)+bziChips(z)+
-    '<label class="field"><span>Bemerkung: Was hat die Person gesagt?</span><textarea id="e_bizs" style="min-height:70px" placeholder="z. B. möchte nach dem Urlaub mehr wissen">'+esc(z.say||'')+'</textarea></label>'+
+    '<label class="field"><span>Zum Business: Was hat die Person gesagt?</span><textarea id="e_bizs" style="min-height:70px" placeholder="z. B. möchte nach dem Urlaub mehr wissen">'+esc(z.say||'')+'</textarea></label>'+askHtml(z)+
     '<details class="kx" style="margin:-4px 0 14px"'+(/^ber/.test(st)?' open':'')+'><summary style="cursor:pointer">Datum und weitere Auswahl</summary>'+
     '<label class="field" style="margin-top:10px"><span>Angebot</span><select id="e_biz">'+Object.keys(BIZ).map(function(k){return '<option value="'+k+'"'+(st===k?' selected':'')+'>'+BIZ[k]+'</option>'}).join('')+'</select></label>'+
     '<label class="field"><span>Angeboten am</span><input type="date" id="e_bizd" value="'+esc(z.date||today())+'"></label></details><div class="hr"></div>'}
-function bizBind(){bziBind();var box=$('#bz_c'),se=$('#e_biz');function dr(){Array.prototype.forEach.call(box.children,function(x){x.classList.toggle('on',x.dataset.bz===se.value)})}
+function bizBind(z){bziBind();askBind(z||{},function(){return $('#e_biz').value});var box=$('#bz_c'),se=$('#e_biz');function dr(){Array.prototype.forEach.call(box.children,function(x){x.classList.toggle('on',x.dataset.bz===se.value)})}
   box.addEventListener('click',function(e){var b=e.target.closest('[data-bz]');if(!b)return;se.value=se.value===b.dataset.bz?'':b.dataset.bz;dr()});se.addEventListener('change',dr)}
+/* Business: in ein paar Tagen nachfragen (c.biz.ask = Tag). Läuft neben Koffer und Pröbchen her */
+var BV_T='Huhu {Name} 🥰 Wollte mal kurz nachfragen, ob du schon Zeit hattest, dir das Infovideo anzuschauen? 🤗\nLG {Ich}';
+function askTxt(c){var t=tplById('bv1'),x=t&&String(t.text||'').trim()?t.text:BV_T;if(!(c.biz&&c.biz.steps&&c.biz.steps.video))x=x.replace('das Infovideo','die Infos');return fill(x,c)}
+function askDue(){var t=today();return S.contacts.filter(function(c){return c.biz&&c.biz.ask&&c.biz.ask<=t&&c.type!=='partner'}).sort(function(a,b){return a.biz.ask.localeCompare(b.biz.ask)})}
+function askHtml(z){var a=z.ask&&z.ask>today()?z.ask:'';return '<div id="bz_w" data-v="'+(a?'d':'')+'"><p class="eyebrow">⏰ Nachfragen, ob sie schon Zeit hatte</p><div class="chips" style="flex-wrap:wrap;margin:0 0 8px">'+[['4','In 4 Tagen'],['7','In 1 Woche'],['14','In 2 Wochen'],['d','Anderer Tag'],['0','Nicht erinnern']].map(function(x){return '<button type="button" class="chip'+(a&&x[0]==='d'?' on':'')+'" data-w="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><input type="date" id="bz_wd" value="'+(a||addDays(today(),4))+'" min="'+addDays(today(),1)+'"'+(a?'':' hidden')+' style="margin:0 0 12px"></div>'}
+function askBind(z,st){ /* Vorschlag: 4 Tage, sobald die Antwort offen ist oder ein Video geschickt wurde */
+  var w=$('#bz_w'),own=!!w.dataset.v;function set(v){w.dataset.v=v;w.querySelectorAll('[data-w]').forEach(function(x){x.classList.toggle('on',x.dataset.w===v)});$('#bz_wd').hidden=v!=='d'}
+  w.addEventListener('click',function(e){var b=e.target.closest('[data-w]');if(b){own=true;set(b.dataset.w)}});
+  var sug=function(){if(own)return;var s=st(),v=$('#bz_i')&&$('#bz_i').querySelector('[data-bi=video].on');set(s==='nein'||s==='bermir'?'0':(s==='offen'&&(s!==(z.state||'')||z.ask))||(v&&!(z.steps&&z.steps.video))?'4':'')};
+  ['#bz_c','#bz_i'].forEach(function(q){var x=$(q);if(x)x.addEventListener('click',function(){setTimeout(sug,0)})});var se=$('#e_biz');if(se)se.addEventListener('change',function(){setTimeout(sug,0)});sug()}
+function askRead(o){var w=$('#bz_w');if(!w||!o)return '';var v=w.dataset.v;if(v==='')return '';if(v==='0'){delete o.ask;return ''}o.ask=v==='d'?($('#bz_wd').value||addDays(today(),4)):addDays(today(),+v);return o.ask}
+function bizHist(c){var l=(c.log||[]).filter(function(x){return x&&/^business/i.test(x.t||'')}).slice(0,15);return l.length?'<details class="sub" style="margin-top:14px"><summary><span>Was du früher eingetragen hast</span><b>'+l.length+'</b></summary><ul class="log">'+l.map(function(x){return '<li><b>'+short(x.d)+'</b> '+esc(x.t)+'</li>'}).join('')+'</ul></details>':''}
 function openBizAns(cid){var c=byId(cid);if(!c)return;var z=c.biz||{},st=z.state||'',old=z.say||'';
   openSheet(head('Business: '+esc(first(c.name)))+'<p class="hint" style="margin:-6px 0 14px">Hat die Person Interesse?</p>'+bizChips(st)+bziChips(z)+
-    '<label class="field"><span>Bemerkung: Was hat die Person gesagt?</span><textarea id="bz_n" style="min-height:90px" placeholder="z. B. möchte nach dem Urlaub mehr wissen">'+esc(old)+'</textarea></label><button type="button" class="btn primary block" id="bz_s">Speichern</button>');
+    '<label class="field"><span>Zum Business: Was hat die Person gesagt?</span><textarea id="bz_n" style="min-height:80px" placeholder="z. B. möchte nach dem Urlaub mehr wissen">'+esc(old)+'</textarea></label>'+waPull('bz_n',c,'biz',cid)+
+    '<label class="field"><span>Bemerkung zur Person (kommt in die Spalte „Bemerkung“)</span><textarea id="bz_b" style="min-height:80px" placeholder="z. B. Familie, Beruf, Hobbys">'+esc(cellVal0(c,'bem'))+'</textarea></label>'+askHtml(z)+'<button type="button" class="btn primary block" id="bz_s">Speichern</button>'+(nwSum(z)?'<p class="hint" style="margin-top:12px">'+esc(nwSum(z))+'</p>':'')+bizHist(c));
   $('#bz_c').addEventListener('click',function(e){var b=e.target.closest('[data-bz]');if(!b)return;st=b.dataset.bz;Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b)})});
-  bziBind();$('#bz_s').addEventListener('click',function(){var t=$('#bz_n').value.trim();if(!st&&!t&&!$('#bz_i .on')&&!bziTxt(z).length){toast('Bitte etwas auswählen');return}
-    var o=z.state||'';if(!c.biz)c.biz={state:'',date:''};c.biz.state=st;if(st!==o||!c.biz.date)c.biz.date=today();c.biz.say=t;var bi=bziRead(c.biz);if(!c.mk)c.mk={};
+  bziBind();askBind(z,function(){return st});$('#bz_s').addEventListener('click',function(){var t=$('#bz_n').value.trim();if(!st&&!t&&!$('#bz_i .on')&&!bziTxt(z).length){toast('Bitte etwas auswählen');return}
+    var o=z.state||'';if(!c.biz)c.biz={state:'',date:''};c.biz.state=st;if(st!==o||!c.biz.date)c.biz.date=today();c.biz.say=t;var bi=bziRead(c.biz),aw=askRead(c.biz);if(c.biz.warm&&c.biz.warm<=today())c.biz.warm=st==='nein'?addDays(today(),182):null;if(!c.mk)c.mk={};
     if(st==='nein')c.mk.t=false;else{if(st==='ja')c.mk.t=1;delete c.biz.never;delete c.biz.re}
     if(st&&st!=='offen'&&c.why==='Business nachfragen'){c.next=null;c.why=''}
     if(brOn(c)&&brDate(c)&&brDate(c)<=today())brNext(c);
+    var bb=$('#bz_b').value.trim();if(bb!==cellVal0(c,'bem').trim())setNoteVal(c,'bem',bb);
     bizNote(c,old,t);if(st!==o||t!==old||bi.t){c.log=c.log||[];c.log.unshift({d:today(),k:'note',t:'Business: '+[st?bizLbl(st):'',bi.t].filter(Boolean).join(', ')+(t?' – '+t:'')})}
-    save();closeSheet();render();toast('Gespeichert, steht auch in der Namensliste'+(brOn(c)?'. Erinnerung: '+short(brDate(c)):''))})}
+    save();closeSheet();render();toast('Gespeichert, steht auch in der Namensliste'+(aw?'. Nachfragen am '+short(aw):brOn(c)?'. Erinnerung: '+short(brDate(c)):''))})}
 function openEdit(id){
   var c=id?byId(id):{name:'',phone:'',type:'proebchen',vip:false,note:'',next:addDays(today(),1),log:[]};
   if(!c)return;
   openSheet(head(id?esc(c.name):'Neuer Kontakt')+
     '<label class="field"><span>Name</span><input type="text" id="e_name" value="'+esc(c.name)+'" autocomplete="off"></label><div id="e_ns" style="margin:-6px 0 12px"></div>'+
+    (id?'<button type="button" class="btn small" data-mg="'+id+'" style="margin:-2px 0 14px">🔗 Mit anderem Kontakt zusammenfügen</button>':'')+
     '<label class="field"><span>Handynummer für WhatsApp</span><input type="tel" id="e_phone" value="'+esc(c.phone)+'" placeholder="z. B. 0176 1234567"></label>'+
     (S.book&&S.book.length?'<label class="field"><span>Im Adressbuch suchen</span><input type="search" id="e_bs" value="'+(c.phone?'':esc(first(c.name)))+'" placeholder="Name eintippen"></label><div id="e_br" style="margin:-6px 0 14px"></div>':'')+
 '<label class="check" style="margin:0 0 14px;padding:12px;border:1px solid var(--gold-line);border-radius:12px;background:var(--surface)"><input type="checkbox" id="e_pot"'+(cTags(c).indexOf('t')>=0?' checked':'')+'> <span><b>Potenzieller Teampartner</b><br><small>Steht dann im Reiter „Networken“.'+(c.biz&&c.biz.state==='nein'?' Im Moment auf der Nein-Liste.':'')+'</small></span></label>'+
@@ -4749,7 +4973,7 @@ function openEdit(id){
   function drawProbes(){
     $('#e_pl').innerHTML=probes.map(function(p,i){return '<div class="mini"><span>'+esc(p.sort||'Pröbchen')+' · <b>'+sd(p.date)+'</b></span><button type="button" class="lnk" data-e="1" data-i="'+i+'">Ändern</button><button type="button" class="lnk bad" data-i="'+i+'">Entfernen</button></div>'}).join('');
   }
-  drawProbes();bizBind();retBind($('#sheet'));
+  drawProbes();bizBind(c.biz);retBind($('#sheet'));
   ewBind(c,id);
   var kWay='';if(!id){kaBind(function(v){$('#e_kw').hidden=v==='-'});$('#e_kway').addEventListener('click',function(e){var b=e.target.closest('button[data-w]');if(!b)return;kWay=kWay===b.dataset.w?'':b.dataset.w;Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x.dataset.w===kWay)})})}
   $('#e_pl').addEventListener('click',function(e){var b=e.target.closest('button[data-i]');if(!b)return;
@@ -4774,7 +4998,7 @@ function openEdit(id){
     if(pot&&!id&&o.type==='proebchen'&&!probes.length)o.type='kontakt';
     if(pot){if((bs==='nein'||bs==='bermir')&&oldBiz===bs)bs='';if(bs!=='nein'&&bs!=='bermir')o.mk.t=1}
     else if(wasPot){if(bs===oldBiz&&bs!=='nein'&&bs!=='bermir')bs='';if(o.type==='interessent')o.type='kontakt'}
-    var ob=o.biz||{};o.biz=bs?{state:bs,date:bd}:{state:'',date:''};['say','re','steps','view','viewSet','why','warm','rd','rdK'].forEach(function(k){if(ob[k])o.biz[k]=ob[k]});var bi=bziRead(o.biz);if(ob.never&&bs==='nein')o.biz.never=1;
+    var ob=o.biz||{};o.biz=bs?{state:bs,date:bd}:{state:'',date:''};['say','re','steps','view','viewSet','why','warm','rd','rdK','ask'].forEach(function(k){if(ob[k])o.biz[k]=ob[k]});var bi=bziRead(o.biz);askRead(o.biz);if(bs==='nein'||bs==='bermir')delete o.biz.ask;if(ob.never&&bs==='nein')o.biz.never=1;
     o.next=$('#e_next').value||null;o.note=$('#e_note').value.trim();o.address=$('#e_addr').value.trim();o.ort=$('#e_ort').value.trim();
     var bsT=$('#e_bizs').value.trim(),bsO=ob.say||'';if(bsT)o.biz.say=bsT;else delete o.biz.say;bizNote(o,bsO,bsT);
     if(bs!==oldBiz||bsT!==bsO||bi.t)o.log.unshift({d:today(),k:'note',t:'Business: '+[bs?bizLbl(bs):'',bi.t].filter(Boolean).join(', ')+(bsT?' – '+bsT:'')});
@@ -4797,8 +5021,8 @@ function openEdit(id){
   });
 }
 
-function openTpl(id){
-  var t=id?tplById(id):{title:'',cat:'Nachfassen',text:''};
+function openTpl(id,pre){
+  var t=id?tplById(id):(pre||{title:'',cat:'Nachfassen',text:''});
   if(!t)return;
   openSheet(head(id?'Vorlage bearbeiten':'Neue Vorlage')+
     '<label class="field"><span>Titel</span><input type="text" id="t_title" value="'+esc(t.title)+'"></label>'+
@@ -5026,15 +5250,18 @@ function impPairs(pairs){var dif=function(p){return !!(p.c.phone&&p.x.phone&&dig
   pairs.forEach(function(p){var g=pairs.filter(function(q){return q.x===p.x}),b=g.filter(function(q){return q.c.phone&&q.x.phone&&!dif(q)})[0]||g[0];p.main=b===p});return pairs}
 function openImport(){
   openSheet(head('Namensliste einfügen')+
-    '<p class="hint" style="margin:0 0 12px">Kopiere deine Tabelle aus Google Sheets (mit der Kopfzeile) und füge sie hier ein, oder wähle eine Datei. Auch eine einfache Liste geht, ein Kontakt pro Zeile, zum Beispiel „Anna Müller, 0176 1234567“. Die Daten bleiben auf deinem Handy.</p>'+
+    '<p class="hint" style="margin:0 0 12px">In Google Sheets oben links auf das leere Kästchen über der 1 tippen (alles ist markiert), lange darauf drücken und „Kopieren“ wählen. Dann hier ins Feld einfügen. Die App vergleicht die Namen und zeigt dir alles, bevor etwas gespeichert wird. Eine einfache Liste geht auch, ein Kontakt pro Zeile.</p>'+
     '<label class="field"><span>Tabelle oder Liste</span><textarea id="i_text" style="min-height:160px"></textarea></label>'+
-    '<label class="field"><span>Oder Datei auswählen (CSV, TSV oder VCF aus dem Adressbuch)</span><input type="file" id="i_file"></label>'+
+    '<label class="field"><span>Oder Datei auswählen (Excel aus Google Sheets mit Farben, CSV oder Kontakte-Datei)</span><input type="file" id="i_file"></label>'+
     '<label class="check"><input type="checkbox" id="i_only"> Nur Handynummern bei vorhandenen Kontakten ergänzen (keine neuen anlegen)</label>'+
-    '<label class="field"><span>Art</span><select id="i_type"><option value="auto">Automatisch erkennen</option>'+Object.keys(TYPES).map(function(k){return '<option value="'+k+'">Alle als '+TYPES[k]+'</option>'}).join('')+'</select></label>'+
-    '<label class="field"><span>Erstes Nachfassen</span><select id="i_next"><option value="">Kein Termin, später einzeln festlegen</option><option value="1">Morgen</option><option value="7">In einer Woche</option></select></label>'+
+    '<label class="field"><span>Art (nur bei einfacher Liste)</span><select id="i_type"><option value="auto">Automatisch erkennen</option>'+Object.keys(TYPES).map(function(k){return '<option value="'+k+'">Alle als '+TYPES[k]+'</option>'}).join('')+'</select></label>'+
+    '<label class="field"><span>Erstes Nachfassen (nur bei einfacher Liste)</span><select id="i_next"><option value="">Kein Termin, später einzeln festlegen</option><option value="1">Morgen</option><option value="7">In einer Woche</option></select></label>'+
     '<p class="hint" id="i_count" style="margin:0 0 8px"></p><ul class="log" id="i_prev" style="margin:0 0 14px"></ul>'+
-    '<button class="btn primary block" id="i_go">Importieren</button>');
-  var ta=$('#i_text');
+    '<button class="btn primary block" id="i_go">Weiter</button>');
+  var ta=$('#i_text'),hRows=null,pst=false;
+  ta.addEventListener('paste',function(e){hRows=null;pst=false;try{var h=e.clipboardData.getData('text/html');if(h&&!ta.value.trim())hRows=impHtml(h);pst=!!hRows}catch(x){}
+    if(hRows){e.preventDefault();ta.value=hRows.map(function(r){return r.map(function(c){return c.v}).join('\t')}).join('\n');upd()}});
+  ta.addEventListener('input',function(){hRows=null});
   function upd(){
     var r=parseAny(ta.value),n=r.list.length,auto=$('#i_type').value==='auto';
     if(r.vcf)$('#i_only').checked=true;
@@ -5045,10 +5272,12 @@ function openImport(){
   ta.addEventListener('input',upd);
   $('#i_type').addEventListener('change',upd);
   $('#i_file').addEventListener('change',function(){
-    var f=this.files&&this.files[0];if(!f)return;$('#i_count').textContent='Datei wird gelesen …';
+    var f=this.files&&this.files[0];if(!f)return;hRows=null;$('#i_count').textContent='Datei wird gelesen …';
+    if(/\.xlsx$/i.test(f.name)||/spreadsheetml/.test(f.type)){f.arrayBuffer().then(kUnzip).then(function(z){var r=impXlsx(z);if(!r)throw 0;openImpMap(r)}).catch(function(){var o=$('#i_count');if(o)o.textContent='Die Excel-Datei konnte nicht gelesen werden. Speichere sie zuerst im Ordner „Download“ und wähle sie dort aus.'});return}
     readTextFile(f,function(t){ta.value=t;upd();if(!parseAny(t).list.length)$('#i_count').textContent='In der Datei wurden keine Kontakte erkannt.'},function(m){$('#i_count').textContent=m});
   });
   $('#i_go').addEventListener('click',function(){
+    var tr=!$('#i_only').checked&&!/BEGIN:VCARD/i.test(ta.value)&&(hRows||impText(ta.value));if(tr){openImpMap(tr);return}
     var pr=parseAny(ta.value),list=pr.list;
     if(!list.length){toast('Bitte zuerst die Liste einfügen');return}
     var only=$('#i_only').checked,days=$('#i_next').value,pick=$('#i_type').value,added=0,filled=0,skipped=0,batch=String(Date.now());
@@ -5068,6 +5297,230 @@ function openImport(){
     toast(only?filled+' Handynummern ergänzt, '+(S.contacts.length-filled-skipped)+' Kontakte ohne Treffer':added+' Kontakte importiert'+(noted?', bei '+noted+' Notizen ergänzt':'')+(filled?', '+filled+' Nummern ergänzt':'')+(skipped?', '+skipped+' schon vorhanden':''));
   });
 }
+
+/* ---------- Tabelle aus Google Sheets einfügen: Spalten zuordnen, Namen vergleichen, dann erst übernehmen ---------- */
+var IMPT=[['name','Name'],['kat','Kenne über'],['bem','Bemerkung'],['pro','Pröbchen'],['koffer','Koffer'],['best','Bestellung'],['biz','Business'],['bizinfo','Infos Business Gruppe / Video'],['nach','Follow-up'],['vip','VIP Gruppe'],['bera','Beratertätigkeit'],['phone','Handynummer'],['','Weglassen']];
+function impCol(v){v=String(v||'').trim();var m=/^#?([0-9a-f]{6})$/i.exec(v),r;if(m)v=m[1].toUpperCase();else if(m=/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(v))v=(m[1]+m[1]+m[2]+m[2]+m[3]+m[3]).toUpperCase();
+  else if(r=/^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,\/]+([\d.]+))?/i.exec(v)){if(r[4]!==undefined&&+r[4]===0)return '';v=[r[1],r[2],r[3]].map(function(x){return ('0'+(+x).toString(16)).slice(-2)}).join('').toUpperCase()}else return '';
+  return /^F[A-F0-9]F[A-F0-9]F[A-F0-9]$/.test(v)&&parseInt(v.slice(0,2),16)>247&&parseInt(v.slice(2,4),16)>247&&parseInt(v.slice(4),16)>247?'':v}
+function impTxt(s){return String(s==null?'':s).replace(/\s+/g,' ').trim()}
+function impTrim(rows){return rows.filter(function(r){return r&&r.some(function(c){return c&&c.v})})}
+/* Zellen aus der Zwischenablage mit Farben (nur gelesen, nichts wird angezeigt oder ausgeführt) */
+function impHtml(h){
+  if(!/<table/i.test(h||''))return null;var d;try{d=new DOMParser().parseFromString(h,'text/html')}catch(e){return null}
+  var cls={};Array.prototype.forEach.call(d.querySelectorAll('style'),function(s){String(s.textContent).replace(/\.([\w-]+)\s*\{([^}]*)\}/g,function(_,n,b){var m=/background(?:-color)?\s*:\s*([^;]+)/i.exec(b);if(m)cls[n]=m[1]})});
+  var t=d.querySelector('table'),rows=[];if(!t)return null;
+  Array.prototype.forEach.call(t.querySelectorAll('tr'),function(tr){var r=[];
+    Array.prototype.forEach.call(tr.children,function(td){if(!/^T[DH]$/.test(td.tagName))return;
+      Array.prototype.forEach.call(td.querySelectorAll('br'),function(b){b.replaceWith(' ')});
+      var st=td.getAttribute('style')||'',m=/background(?:-color)?\s*:\s*([^;]+)/i.exec(st),c=impCol(m?m[1]:(td.getAttribute('bgcolor')||''));
+      if(!c)String(td.getAttribute('class')||'').split(/\s+/).forEach(function(n){if(!c&&cls[n])c=impCol(cls[n])});
+      r.push({v:impTxt(td.textContent),c:c});for(var i=1;i<(+td.getAttribute('colspan')||1)&&i<50;i++)r.push({v:'',c:''})});
+    rows.push(r)});
+  rows=impTrim(rows);return rows.length?rows:null}
+function impText(t){
+  var ls=t.split(/\r?\n/).filter(function(l){return l.trim()});if(!ls.length)return null;
+  var d=ls.filter(function(l){return l.indexOf('\t')>=0}).length>=ls.length*.5?'\t':detectSheet(t);if(!d)return null;
+  var r=splitRows(t,d,true);if(r.length<ls.length*.8)r=splitRows(t,d,false);
+  r=impTrim(r.map(function(x){return x.map(function(v){return {v:impTxt(v),c:''}})}));return r.length?r:null}
+function impXlsx(z){
+  var kXmlTxt0=kXmlTxt,xt=function(t){return kXmlTxt0(t.replace(/&#x([0-9a-f]+);/gi,function(_,h){return String.fromCodePoint(parseInt(h,16))}).replace(/&#(\d+);/g,function(_,n){return String.fromCodePoint(+n)}))};
+  var xf=[],fl=[],th=[],nf={},sx=z['xl/styles.xml']||'',tx=z['xl/theme/theme1.xml']||'';
+  ['lt1','dk1','lt2','dk2','accent1','accent2','accent3','accent4','accent5','accent6'].forEach(function(n){var m=new RegExp('<a:'+n+'>[\\s\\S]*?(?:lastClr|srgbClr val)="([0-9A-Fa-f]{6})"').exec(tx);th.push(m?m[1]:'')});
+  sx.replace(/<numFmt [^>]*>/g,function(x){var i=/numFmtId="(\d+)"/.exec(x),c=/formatCode="([^"]*)"/.exec(x);if(i&&c)nf[i[1]]=c[1]});
+  ((/<fills[\s\S]*?<\/fills>/.exec(sx)||[''])[0].match(/<fill>[\s\S]*?<\/fill>|<fill\/>/g)||[]).forEach(function(x){var g=(/<fgColor[^>]*>/.exec(x)||[''])[0],m=/rgb="(?:[0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})"/.exec(g),t=/theme="(\d+)"/.exec(g);fl.push(/patternType="solid"/.test(x)?impCol(m?m[1]:t?th[+t[1]]:''):'')});
+  ((/<cellXfs[\s\S]*?<\/cellXfs>/.exec(sx)||[''])[0].match(/<xf [^>]*>/g)||[]).forEach(function(x){var f=/fillId="(\d+)"/.exec(x),n=(/numFmtId="(\d+)"/.exec(x)||[0,'0'])[1];xf.push({c:f?fl[+f[1]]||'':'',d:(+n>=14&&+n<=17)||+n===22||(nf[n]&&/[dy]/i.test(nf[n].replace(/"[^"]*"|\[[^\]]*\]/g,'')))})});
+  var ss=[];((z['xl/sharedStrings.xml']||'').match(/<si[ >][\s\S]*?<\/si>|<si\/>/g)||[]).forEach(function(x){ss.push(xt((x.match(/<t[^>]*>[\s\S]*?<\/t>/g)||[]).join('')))});
+  var best=null,sc=-1;
+  Object.keys(z).filter(function(k){return /worksheets\//.test(k)}).sort().forEach(function(k){var rows=[];
+    (z[k].match(/<row[ >][\s\S]*?<\/row>/g)||[]).forEach(function(rw){var r=[];
+      (rw.match(/<c (?:[^>]*?\/>|[^>]*>[\s\S]*?<\/c>)/g)||[]).forEach(function(c){var hd=/^<c [^>]*>/.exec(c)[0],ref=(/ r="([A-Z]+)\d+"/.exec(hd)||[])[1],t=(/ t="(\w+)"/.exec(hd)||[])[1],s=xf[+((/ s="(\d+)"/.exec(hd)||[0,0])[1])]||{},v=(/<v>([\s\S]*?)<\/v>/.exec(c)||[])[1],w='';
+        if(t==='s')w=ss[+v]||'';else if(t==='inlineStr')w=xt(c);else if(v!==undefined){w=xt(v);if(!t||t==='n'){if(s.d){var dt=kDate({v:w,n:true});if(dt)w=dt.split('-').reverse().join('.')}else if(/E/i.test(w)&&isFinite(+w))w=String(+w)}}
+        r[kColIdx(ref)]={v:impTxt(w),c:s.c||''}});
+      for(var i=0;i<r.length;i++)if(!r[i])r[i]={v:'',c:''};rows.push(r)});
+    rows=impTrim(rows);var h=impHead(rows)>=0?1e6:0;if(rows.length+h>sc){sc=rows.length+h;best=rows}});
+  return best&&best.length?best:null}
+function impHead(rows){for(var i=0;i<Math.min(rows.length,5);i++)if(rows[i].some(function(c){return /^(name|namen|vor-? ?(und|&) ?nachname|kontakt(name)?)$/i.test(c.v)}))return i;return -1}
+/* Vorschlag, wohin eine Spalte gehört: erst nach der Überschrift, ohne Überschrift nach dem Inhalt */
+function impGuess(h,vals,used){
+  var l=h.toLowerCase(),n=vals.length,sh=function(re){return n?vals.filter(function(v){return re.test(v)}).length/n:0};
+  if(!n)return '';
+  if(l){
+    if(/^(name|namen|vor-? ?(und|&) ?nachname|kontakt(name)?)$/.test(l))return 'name';
+    if(/handy|telefon|nummer|mobil/.test(l)||(/whats/.test(l)&&vals.filter(looksPhone).length>n*.5))return 'phone';
+    if(/info.*business|business.*(info|video)/.test(l))return 'bizinfo';
+    if(/^(bemerk|notiz)/.test(l))return 'bem';if(/koffer/.test(l))return 'koffer';if(/pr(ö|oe)b|probe|tester/.test(l))return 'pro';if(/bestell/.test(l))return 'best';
+    if(/business/.test(l))return 'biz';if(/nachfass|follow/.test(l))return 'nach';if(/vip/.test(l))return 'vip';if(/berat/.test(l))return 'bera';if(/woher|kenne|quelle|herkunft|(ü|ue)ber/.test(l))return 'kat';
+    return 'bem'}
+  if(vals.filter(looksPhone).length>n*.5)return 'phone';
+  if(!used.kat&&sh(/insta|whats ?app|tik ?tok|facebook|kleinanz|privat|telegram/i)>.4)return 'kat';
+  if(!used.koffer&&sh(/koffer|ausgeliehen|duftliste|pr(ö|oe)bchen|gefallen|testen/i)>.25)return 'koffer';
+  return 'bem'}
+function impKey(n){return ntok(n).slice().sort().join(' ')}
+function impEq(a,b){a=nlKey(a);b=nlKey(b);return !!a&&!!b&&(a===b||(Math.min(a.length,b.length)>5&&(a.indexOf(b)>=0||b.indexOf(a)>=0)))}
+function impBuild(rows,hi,map){
+  var h=hi>=0?rows[hi]:[],out=[],pre={};
+  rows.forEach(function(r,i){if(i<=hi)return;var x={name:'',row:i-hi,v:{},f:{}};
+    r.forEach(function(c,j){var k=map[j];if(!k||!c)return;if(k==='name'){if(c.v&&!x.name)x.name=c.v;if(c.c)x.f.n=c.c;return}
+      if(c.c&&k!=='phone')x.f[k]=c.c;if(!c.v)return;
+      var hd=(h[j]&&h[j].v)||'',v=k==='bem'&&hd&&!/^(bemerk|notiz)/i.test(hd)?hd+': '+c.v:c.v;x.v[k]=x.v[k]?x.v[k]+(k==='bem'?' · ':' | ')+v:v});
+    if(!x.name)return;x.key=impKey(x.name);if(!x.key)x.key='#'+x.name;out.push(x)});
+  return out}
+/* Was für dieselbe Person spricht: gleiche Nummer, gleicher Instagram-Name / „Kenne über“, gleiche Bemerkung oder Koffer-Notiz */
+function impEvid(x,c){var v=x.v,s=0;if(v.phone&&c.phone)return digits(v.phone)===digits(c.phone)?3:-3;
+  if(v.kat&&c.source&&impEq(v.kat,c.source))s+=/^(insta(gram)?|whats ?app|facebook|tik ?tok|privat|telegram|kleinanzeigen)[ .]*$/i.test(v.kat.trim())?0:2;
+  ['bem','koffer','pro','best','biz'].forEach(function(k){if(v[k]&&impEq(v[k],cellVal(c,k)))s+=2});return s}
+function impMatch(list){
+  var idx={},used={},ask=[];S.contacts.forEach(function(c){var k=impKey(c.name)||'#'+c.name;(idx[k]=idx[k]||[]).push(c)});
+  list.forEach(function(x){var g=idx[x.key]||[],b=null,bs=0;g.forEach(function(c){var s=impEvid(x,c);if(s>bs){bs=s;b=c}});if(b){x.c=b;x.how='alt';used[b.id]=1}});
+  var fresh={};
+  list.forEach(function(x){if(x.how)return;var g=(idx[x.key]||[]),one=ntok(x.name).length<2,free=g.filter(function(c){return !used[c.id]});
+    if(g.length===1&&!one&&!(x.v.phone&&g[0].phone&&digits(x.v.phone)!==digits(g[0].phone))){x.c=g[0];x.how='alt';used[g[0].id]=1;return}
+    if(g.length){if(!Object.keys(x.v).length){x.how='alt';x.c=free[0]||g[0];used[x.c.id]=1;return}
+      x.how='ask';x.cand=g;x.pick=free.length?free[0].id:'neu';if(free.length)used[free[0].id]=1;ask.push(x);return}
+    var t=ntok(x.name),near=t.length>1?S.contacts.filter(function(c){var u=ntok(c.name);if(u.length<2)return false;var a=u.length<t.length?u:t,b=a===u?t:u;return a.every(function(w){return b.indexOf(w)>=0})||impNear(c.name,x.name)}):[];
+    if(near.length){x.how='ask';x.cand=near.slice(0,5);x.pick=near.length===1&&impNear(near[0].name,x.name)?near[0].id:'neu';ask.push(x);return}
+    /* mehrfach in der Tabelle: gleicher voller Name oder gleiche Angaben = eine Person, nur gleicher Vorname = verschiedene */
+    var o=(fresh[x.key]||[]).filter(function(y){return !one||JSON.stringify(y.v)===JSON.stringify(x.v)})[0];
+    if(o){x.how='dup';x.of=o;return}
+    x.how='neu';(fresh[x.key]=fresh[x.key]||[]).push(x)});
+  return ask}
+function impAdd(c,k,v){
+  var low=function(s){return impTxt(s).toLowerCase()};if(!v)return false;
+  if(k==='phone'){if(c.phone)return false;c.phone=v;return true}
+  if(k==='kat'){if(!c.source){c.source=v;return true}if(low(c.source).indexOf(low(v))>=0)return false;c.source=low(v).indexOf(low(c.source))>=0?v:c.source+' | '+v;return true}
+  if(low(cellVal(c,k)).indexOf(low(v))>=0)return false;
+  var cur=k==='bem'?cellVal0(c,'bem'):noteVal(c,NOTE_LABEL[k]),nv=!cur||low(v).indexOf(low(cur))>=0?v:cur+(k==='bem'?' · ':' | ')+v;
+  if(k==='pro')(c.probes||[]).forEach(function(p){if(p.fromList&&cur&&p.sort===cur)p.sort=nv});
+  if(k==='koffer'&&c.kHad&&c.kHad===cur)c.kHad=nv;
+  if(k==='koffer'&&!cur&&c.kHad&&nv.indexOf(c.kHad)<0)nv=c.kHad+' | '+nv;
+  setNoteVal(c,k,nv);return true}
+function impType(v){var b=v.biz||'',o=v.best||'';
+  if(/team(mitglied|ie)|selbst mitglied/i.test(b)&&!/doch nicht|nicht mehr|nein/i.test(b))return 'partner';
+  if(/erfolgt|bestellt/i.test(o)&&!/(nichts|nicht|kein)\s+bestellt/i.test(o))return 'kunde';
+  return v.pro?'proebchen':b.trim()?'interessent':'kontakt'}
+/* Reihenfolge wie in Google Sheets, nur umgedreht: letzte Zeile oben. Selbst Eingetragenes, das nicht in der Tabelle steht, bleibt darüber */
+function impOrder(list){
+  var rw={},o=nlOrdMap(),ph=nlPhoneMap();list.forEach(function(x){if(x.c)rw[x.c.id]=Math.max(rw[x.c.id]||0,x.row)});
+  var own=S.contacts.filter(function(c){return !rw[c.id]&&!c.row&&!ph[c.id]}).sort(function(a,b){return o[a.id]-o[b.id]});
+  S.contacts.forEach(function(c){if(rw[c.id]){c.row=rw[c.id];delete c.nlo;delete c.nlm}else if(c.row)delete c.nlo});
+  own.forEach(function(c,i){c.nlo=100000+i})}
+function impApply(list,col,order){
+  var r={neu:0,erg:0,farb:0},batch=String(Date.now());
+  list.forEach(function(x){if(x.how==='ask'){if(x.pick==='')return;x.c=x.pick==='neu'?null:byId(x.pick)}
+    if(x.how==='dup')x.c=x.of.c;
+    var c=x.c,neu=!c,ch=false;
+    if(neu){c={id:uid(),name:x.name,phone:'',type:impType(x.v),vip:false,note:'',next:null,created:today(),log:[],imp:batch};if(order)c.row=x.row;else c.nlm=1;S.contacts.push(c);x.c=c;r.neu++}
+    Object.keys(x.v).forEach(function(k){if(impAdd(c,k,x.v[k]))ch=true});
+    if(!neu&&c.type==='kontakt')c.type=impType(x.v);
+    if(col)Object.keys(x.f).forEach(function(k){if(c.mk&&c.mk[k])return;c.mk=c.mk||{};c.mk[k]=x.f[k];r.farb++;ch=true});
+    if(!neu&&ch)r.erg++});
+  if(order)impOrder(list);
+  lastPush=0;save();lastPush=0;return r}
+function openImpMap(rows){
+  var hi=impHead(rows),n=0,map=[],used={};rows.forEach(function(r){n=Math.max(n,r.length)});
+  var data=rows.slice(hi+1),cols=[];
+  for(var j=0;j<n;j++){var vals=data.map(function(r){return r[j]?r[j].v:''}).filter(Boolean),h=hi>=0&&rows[hi][j]?rows[hi][j].v:'';cols.push({h:h,vals:vals});map[j]=''}
+  cols.forEach(function(c,j){if(!c.h)return;map[j]=impGuess(c.h,c.vals,used);if(map[j]==='name'&&used.name)map[j]='bem';used[map[j]]=1});
+  if(!used.name){var f=cols.findIndex(function(c){return !c.h&&c.vals.length});if(f>=0){map[f]='name';used.name=1}}
+  cols.forEach(function(c,j){if(c.h||map[j])return;map[j]=impGuess('',c.vals,used);used[map[j]]=1});
+  openSheet(head('Stimmen die Spalten?')+'<p class="hint" style="margin:0 0 6px">Schritt 1 von 2. '+data.length+' Zeilen erkannt. Schau, ob jede Spalte richtig zugeordnet ist, und ändere sie, wenn etwas nicht passt. Es wird noch nichts gespeichert.</p>'+
+    '<div id="im_c">'+cols.map(function(c,j){if(!c.vals.length)return '';
+      return '<div style="padding:10px 0;border-top:1px solid var(--line)"><label class="field" style="margin:0"><span>'+(c.h?'Spalte „'+esc(c.h)+'“':'Spalte ohne Überschrift')+' kommt nach</span><select data-j="'+j+'">'+IMPT.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===map[j]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label><p class="hint" style="margin:4px 0 0;overflow-wrap:anywhere">z. B. '+esc(c.vals.slice(0,3).map(function(v){return v.length>45?v.slice(0,44)+'…':v}).join(' / '))+'</p></div>'}).join('')+'</div>'+
+    '<button type="button" class="btn primary block" id="im_ok" style="margin-top:12px">Weiter</button>');
+  $('#im_c').addEventListener('change',function(e){if(e.target.dataset.j)map[+e.target.dataset.j]=e.target.value});
+  $('#im_ok').addEventListener('click',function(){if(map.filter(function(k){return k==='name'}).length!==1){toast('Bitte genau eine Spalte als „Name“ auswählen');return}
+    var l=impBuild(rows,hi,map);if(!l.length){toast('Keine Namen gefunden');return}openImpChk(l,function(){openImpMap(rows)})})}
+function openImpChk(list,back){
+  var ask=impMatch(list),cnt=function(h){return list.filter(function(x){return x.how===h}).length},farb=0;
+  list.forEach(function(x){farb+=Object.keys(x.f).length});
+  var info=function(a){a=a.filter(Boolean).join(' · ');return a.length>90?a.slice(0,89)+'…':a},ci=function(c){return info([c.source,c.phone,cellVal(c,'bem'),cellVal(c,'koffer')])||'noch nichts eingetragen'};
+  var nw=list.filter(function(x){return x.how==='neu'});
+  openSheet(head('Namen vergleichen')+'<p class="hint" style="margin:0 0 10px">Schritt 2 von 2. Es wird noch nichts gespeichert.</p>'+
+    '<div id="im_s" style="display:grid;gap:4px;margin:0 0 12px;font-size:15px"><div>✓ <b>'+(cnt('alt')+cnt('dup'))+'</b> sind schon dabei, Fehlendes wird ergänzt</div><div>＋ <b>'+nw.length+'</b> kommen neu dazu</div><div>? <b>'+ask.length+'</b> bitte kurz prüfen</div><div>🎨 '+(farb?'<b>'+farb+'</b> farbige Felder erkannt':'Farben sind nicht mitgekommen. Mit einer Excel-Datei aus Google Sheets kommen sie mit.')+'</div></div>'+
+    (farb?'<label class="check"><input type="checkbox" id="im_f" checked> Farben übernehmen (Farben, die du schon gesetzt hast, bleiben)</label>':'')+
+    '<label class="check"><input type="checkbox" id="im_r"'+(list.length>=20?' checked':'')+'> Reihenfolge wie in Google Sheets, die neuesten oben (nur anhaken, wenn du die ganze Liste eingefügt hast)</label>'+
+    (ask.length?'<p class="eyebrow" style="margin-top:12px">Wer ist gemeint?</p><div id="im_a">'+ask.map(function(x,i){return '<div style="padding:10px 0;border-top:1px solid var(--line)"><b>'+esc(x.name)+'</b><p class="hint" style="margin:2px 0 6px;overflow-wrap:anywhere">In deiner Tabelle: '+esc(info([x.v.kat,x.v.phone,x.v.bem,x.v.koffer])||'keine weiteren Angaben')+'</p>'+
+      x.cand.map(function(c){return '<label class="check" style="display:flex;gap:10px;align-items:flex-start;padding:5px 0"><input type="radio" name="im_'+i+'" value="'+c.id+'"'+(x.pick===c.id?' checked':'')+' style="margin-top:4px;flex:none"><span style="min-width:0;overflow-wrap:anywhere">Das ist '+esc(c.name)+' aus der App<br><span class="hint">'+esc(ci(c))+'</span></span></label>'}).join('')+
+      [['neu','Neue Person anlegen'],['','Nicht übernehmen']].map(function(o){return '<label class="check" style="display:flex;gap:10px;padding:5px 0"><input type="radio" name="im_'+i+'" value="'+o[0]+'"'+(x.pick===o[0]?' checked':'')+' style="flex:none"><span>'+o[1]+'</span></label>'}).join('')+'</div>'}).join('')+'</div>':'')+
+    (nw.length?'<details class="sub" style="margin-top:12px"><summary><span>Neue Namen ansehen</span><b>'+nw.length+'</b></summary><p class="hint" style="margin:6px 0;overflow-wrap:anywhere">'+nw.map(function(x){return esc(x.name)}).join(', ')+'</p></details>':'')+
+    '<div class="actions" style="margin:14px 0 0"><button type="button" class="btn primary" id="im_go">Jetzt übernehmen</button><button type="button" class="btn" id="im_b">Zurück</button></div><p class="hint" style="margin-top:8px">Nichts wird überschrieben. Falls etwas nicht passt: direkt danach auf den Rückgängig-Pfeil tippen.</p>');
+  var A=$('#im_a');if(A)A.addEventListener('change',function(e){var m=/^im_(\d+)$/.exec(e.target.name||'');if(m)ask[+m[1]].pick=e.target.value});
+  $('#im_b').addEventListener('click',back);
+  $('#im_go').addEventListener('click',function(){this.disabled=true;var f=$('#im_f'),r=impApply(list,!!(f&&f.checked),$('#im_r').checked);closeSheet();tab='namen';nlFilter='alle';nlQuery='';render();toast(r.neu+' neu, bei '+r.erg+' ergänzt'+(r.farb?', '+r.farb+' Farben':''))})}
+
+/* Gleicher Name, nur leicht anders geschrieben (Mayer / Mayr) */
+function impNear(a,b){a=impKey(a);b=impKey(b);return Math.min(a.length,b.length)>=8&&a!==b&&Math.abs(a.length-b.length)<=2&&lev(a,b)<=(Math.min(a.length,b.length)>=12?2:1)}
+/* ---------- Mit einer Sicherung vergleichen: Fehlendes zurückholen, doppelt Angelegtes zusammenführen ---------- */
+var BKK=['kat','bem','pro','koffer','best','biz','bizinfo','nach','vip','bera','phone'];
+function bkVals(o){ /* Feldinhalte so lesen, wie sie damals in der Namensliste standen */
+  var cur=S,out={};try{S=o;o.contacts.forEach(function(c){var v={};BKK.forEach(function(k){try{v[k]=cellVal(c,k)||''}catch(e){v[k]=''}});(o.loans||[]).forEach(function(l){if(l.biz&&(l.cid===c.id||nkey(l.name||'')===nkey(c.name))){if(l.biz.say)v.biz=bizJoin(v.biz,l.biz.say);if(l.biz.why)v.bem=v.bem?v.bem+' · '+l.biz.why:l.biz.why}});if(c.biz&&c.biz.say&&v.biz.toLowerCase().indexOf(c.biz.say.toLowerCase())<0)v.biz=(v.biz?v.biz+' | ':'')+c.biz.say;out[c.id]=v})}finally{S=cur}return out}
+function bkParts(k,v){return k==='phone'?[v]:k==='bem'?String(v).split(' · '):String(v).split(' | ')}
+function bkCompare(o){
+  var ov=bkVals(o),nw=bkVals(S),old={},r={miss:[],gone:[],dup:[]},low=function(x){return impTxt(x).toLowerCase()};
+  o.contacts.forEach(function(c){old[c.id]=1;var n=byId(c.id);if(!n){if(impTxt(c.name))r.gone.push({c:c,on:!S.contacts.some(function(z){return impKey(z.name)===impKey(c.name)})});return}
+    BKK.forEach(function(k){if(k==='phone'&&n.phone)return;var have=low(nw[c.id][k]).replace(/[·|]/g,' ').replace(/\s+/g,' ');
+      var ps=bkParts(k,ov[c.id][k]).filter(function(p){p=low(p).replace(/[·|]/g,' ').replace(/\s+/g,' ').trim();return p&&!/^(nachfragen am |verschickt |testpaket verschickt|hat nein gesagt|gefragt|nein |anfrage offen|ausgeliehen .*(persönlich|verschickt)|am \S+ \d)/.test(p)&&have.indexOf(p)<0});
+      if(ps.length)r.miss.push({c:n,k:k,v:ps.join(' | '),on:true})})});
+  S.contacts.forEach(function(n){if(old[n.id]||!n.imp)return;var g=S.contacts.filter(function(c){return old[c.id]&&(impKey(c.name)===impKey(n.name)||impNear(c.name,n.name))&&ntok(c.name).length>1});if(g.length===1)r.dup.push({n:n,c:g[0],on:true})});
+  r.ov=ov;r.nw=nw;r.o=o;return r}
+function bkApply(r){
+  var n=0,add=function(c,k,v){if(k==='biz'&&/^(Interesse|Vielleicht|Potenzieller)/.test(v)&&!v.replace(/^(Interesse|Vielleicht|Potenzieller Teampartner)\S*( \S+ \d\d\.\d\d\.)?/,'').trim())return;if(impAdd(c,k,v))n++};
+  r.dup.forEach(function(d){if(!d.on)return;['kat','bem','pro','koffer','best','biz','bizinfo','nach','vip','bera','phone'].forEach(function(k){bkParts(k,cellVal(d.n,k)).forEach(function(v){if(v)add(d.c,k,v)})});
+    if(d.n.mk)Object.keys(d.n.mk).forEach(function(k){d.c.mk=d.c.mk||{};if(!d.c.mk[k])d.c.mk[k]=d.n.mk[k]});if(d.n.row&&!d.c.row)d.c.row=d.n.row;
+    (S.loans||[]).concat(S.requests||[]).forEach(function(l){if(l.cid===d.n.id)l.cid=d.c.id});
+    ['orders','probes','tests','log'].forEach(function(k){if(d.n[k]&&d.n[k].length)d.c[k]=(d.c[k]||[]).concat(d.n[k].filter(function(p){return !p.fromList}))});
+    S.contacts=S.contacts.filter(function(c){return c.id!==d.n.id})});
+  r.miss.forEach(function(m){if(!m.on||m.k!=='biz')return;var q=r.o.contacts.filter(function(c){return c.id===m.c.id})[0];if(q&&q.biz&&(q.biz.state||q.biz.say)&&!(m.c.biz&&m.c.biz.state)){m.c.biz=q.biz;n++}});
+  r.miss.forEach(function(m){if(m.on&&byId(m.c.id))bkParts(m.k,m.v).forEach(function(v){add(m.c,m.k,v)})});
+  r.gone.forEach(function(g){if(g.on&&!byId(g.c.id)){S.contacts.push(g.c);n++}});
+  lastPush=0;save();lastPush=0;return n}
+function openBkCmp(){
+  openSheet(head('Mit Sicherung vergleichen')+'<p class="hint" style="margin:0 0 12px">Wähle die Sicherung aus, die du vor dem Einfügen gemacht hast. Die App zeigt dir, was damals eingetragen war und jetzt fehlt. Es wird nichts ersetzt oder gelöscht, bevor du es bestätigst.</p><label class="btn primary block" style="cursor:pointer">Sicherungsdatei auswählen<input type="file" id="bc_f" hidden></label><p class="hint" id="bc_i" style="margin-top:10px"></p>');
+  $('#bc_f').addEventListener('change',function(){var f=this.files&&this.files[0];if(!f)return;$('#bc_i').textContent='Datei wird gelesen …';
+    readTextFile(f,function(t){var o;try{o=JSON.parse(t);if(!o||!Array.isArray(o.contacts))throw 0}catch(e){$('#bc_i').textContent='Das ist keine Sicherung aus dieser App. Bitte eine andere Datei wählen.';return}
+      ['loans','requests','orders','team','todos'].forEach(function(k){if(!Array.isArray(o[k]))o[k]=[]});if(!o.profile)o.profile={};openBkRes(bkCompare(o))},function(m){$('#bc_i').textContent=m})})}
+/* Alle Treffer zeigen, auch andere Schreibweisen, dazu Koffer-, Anfrage- und Networken-Einträge und den Verlauf. Leere Suche = alle mit Business-Eintrag */
+/* Wort in allen gespeicherten Texten suchen, egal in welchem Feld (Sicherung und jetziger Stand) */
+function bkText(r,q){
+  var w=q.toLowerCase().trim(),out=[],seen={};if(w.length<3)return '';
+  [[r.o,'in der Sicherung'],[S,'jetzt in der App']].forEach(function(z){
+    var go=function(x,nm,d){if(d>7||out.length>=60)return;if(typeof x==='string'){var i=x.toLowerCase().indexOf(w);if(i<0||x.length>20000||/^data:/.test(x))return;var a=Math.max(0,i-90),t=(a?'…':'')+x.slice(a,i+w.length+160).replace(/\s+/g,' ')+(x.length>i+w.length+160?'…':''),k=z[1]+nm+t;if(!seen[k]){seen[k]=1;out.push({n:nm,t:t,z:z[1]})}return}
+      if(Array.isArray(x)){x.forEach(function(y){go(y,nm,d+1)});return}
+      if(x&&typeof x==='object'){var n=typeof x.name==='string'&&x.name?x.name:nm;Object.keys(x).forEach(function(k){if(k==='name'||k==='id'||k==='cid'||/img|photo|bg/i.test(k))return;go(x[k],n,d+1)})}};
+    Object.keys(z[0]).forEach(function(k){if(!/^(templates|book|exp|profile)$/.test(k))go(z[0][k],k==='todos'?'To-Do':k==='nb'?'Notizbuch':'Ohne Namen',0)})});
+  return out.length?'<p class="eyebrow" style="margin:12px 0 4px">In Texten gefunden ('+out.length+')</p>'+out.map(function(x){return '<div style="padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere"><b>'+esc(x.n)+'</b> <span class="hint">'+x.z+'</span><div class="hint">'+esc(x.t)+'</div></div>'}).join(''):''}
+function bkFind(r,q){
+  var qt=ntok(q),lab=function(k){return k==='phone'?'Handynummer':(COLS.filter(function(x){return x[0]===k})[0]||['',k])[1]},seen={},out=[],
+    hit=function(n,ig){return qt.length?(nmScore(qt,ntok(n))>=0||(ig&&nlHit({name:'',insta:ig},q)>=0)):true};
+  var logs=function(c){return (c.log||[]).filter(function(l){return l&&l.t&&(/business/i.test(l.t)||(qt.length&&l.k==='note'))}).slice(0,12).map(function(l){return (l.d?short(l.d)+': ':'')+l.t})};
+  [[r.o,r.ov,'in der Sicherung'],[S,r.nw,'jetzt in der App']].forEach(function(z,zi){
+    z[0].contacts.forEach(function(c){var v=z[1][c.id]||{},lg=logs(c);if(!hit(c.name,c.insta))return;if(!qt.length&&!v.biz&&!lg.length)return;
+      out.push({n:c.name,o:zi,s:qt.length?nmScore(qt,ntok(c.name)):0,h:(qt.length?BKK:['biz']).map(function(k){return v[k]?'<div class="hint"><b>'+esc(lab(k))+':</b> '+esc(v[k])+'</div>':''}).join('')+(lg.length?'<div class="hint"><b>Verlauf:</b> '+esc(lg.join(' / '))+'</div>':''),t:z[2]})});
+    var walk=function(a,wo){if(!Array.isArray(a))return;a.forEach(function(x){if(!x||typeof x!=='object'||typeof x.name!=='string'||!hit(x.name))return;
+        var tx=[];['note','fb','say','txt','t','text','why','order','sort','fromNote'].forEach(function(k){if(typeof x[k]==='string'&&x[k].trim())tx.push(x[k])});if(x.biz){if(x.biz.say)tx.push('Business: '+x.biz.say);if(x.biz.why)tx.push('Business: '+x.biz.why)}if(!qt.length&&!(x.done&&x.done.biz)&&!/networken/i.test(wo))return;if(!tx.length)return;
+        out.push({n:x.name,o:zi,s:qt.length?nmScore(qt,ntok(x.name)):0,h:'<div class="hint"><b>'+wo+':</b> '+esc(tx.join(' · '))+'</div>',t:z[2]})})};
+    walk(z[0].loans,'Koffer');walk(z[0].requests,'Kofferanfrage');walk(z[0].team,'Team');
+    Object.keys(z[0]).forEach(function(k){var v=z[0][k];if(/^(loans|requests|team|contacts|book|templates|todos)$/.test(k))return;if(Array.isArray(v))walk(v,k==='nb'?'Notizen':k==='psend'?'Pröbchenanfrage':'Weiterer Eintrag');else if(v&&Array.isArray(v.list))walk(v.list,'Networken')})});
+  out=out.filter(function(x){var k=x.o+x.n+x.h;if(seen[k])return false;return seen[k]=1});
+  out.sort(function(a,b){return a.s-b.s||a.n.localeCompare(b.n,'de')||a.o-b.o});
+  return out.length?'<p class="hint" style="margin:0 0 4px">'+out.length+' Treffer</p>'+out.map(function(x){return '<div style="padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere"><b>'+esc(x.n)+'</b> <span class="hint">'+x.t+'</span>'+(x.h||'<div class="hint">nichts eingetragen</div>')+'</div>'}).join(''):''}
+function openBkRes(r){
+  var lab=function(k){return k==='phone'?'Handynummer':(COLS.filter(function(x){return x[0]===k})[0]||['',k])[1]},
+    row=function(g,i,x,t,d){return '<label class="check" style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)"><input type="checkbox" data-g="'+g+'" data-i="'+i+'"'+(x.on?' checked':'')+' style="margin-top:4px;flex:none"><span style="min-width:0;overflow-wrap:anywhere"><b>'+esc(t)+'</b><br><span class="hint">'+esc(d)+'</span></span></label>'};
+  var tot=r.miss.length+r.dup.length+r.gone.length;
+  openSheet(head('Vergleich')+'<label class="field"><span>Name oder Wort suchen</span><input type="search" id="bc_q" autocomplete="off" placeholder="z. B. Anna oder Urlaub"></label><button type="button" class="btn small" id="bc_z" style="margin:0 0 10px">Alle mit Business-Eintrag zeigen</button><div id="bc_p"></div>'+
+    (tot?'<div id="bc_l">'+(r.dup.length?'<p class="eyebrow">Doppelt angelegt, wird zusammengeführt ('+r.dup.length+')</p>'+r.dup.map(function(d,i){return row('dup',i,d,d.c.name,'neu eingefügt als „'+d.n.name+'“')}).join(''):'')+
+      (r.miss.length?'<p class="eyebrow" style="margin-top:14px">Fehlt jetzt, wird zurückgeholt ('+r.miss.length+')</p>'+r.miss.map(function(m,i){return row('miss',i,m,m.c.name,lab(m.k)+': '+m.v)}).join(''):'')+
+      (r.gone.length?'<p class="eyebrow" style="margin-top:14px">Person ist nicht mehr da ('+r.gone.length+')</p>'+r.gone.map(function(g,i){return row('gone',i,g,g.c.name,'Haken setzen, um sie wieder anzulegen')}).join(''):'')+'</div><button type="button" class="btn primary block" id="bc_go" style="margin-top:14px">Angehakte zurückholen</button>'
+      :'<p style="margin:10px 0">✓ Alles, was in der Sicherung bei den Personen stand, ist auch jetzt da.</p>'));
+  $('#bc_q').addEventListener('input',function(){var q=nlKey(this.value),b=$('#bc_p');if(q.length<2){b.innerHTML='';return}
+    b.innerHTML=(bkFind(r,q)+bkText(r,this.value))||'<p class="hint">Kein Treffer, weder bei den Namen noch in irgendeinem Text.</p>'});
+  $('#bc_z').addEventListener('click',function(){$('#bc_q').value='';$('#bc_p').innerHTML=bkFind(r,'')||'<p class="hint">Keine Business-Einträge gefunden.</p>'});
+  if(!tot)return;
+  $('#bc_l').addEventListener('change',function(e){var d=e.target.dataset;if(d.g)r[d.g][+d.i].on=e.target.checked});
+  $('#bc_go').addEventListener('click',function(){this.disabled=true;var n=bkApply(r);closeSheet();tab='namen';render();toast(n?n+' Einträge zurückgeholt':'Fertig')})}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#bk_cmp');if(b)openBkCmp()});
 
 var bookCache=null;
 function getBook(){
@@ -5418,6 +5871,7 @@ document.addEventListener('click',function(e){
   else if(a==='spons')openSpons();
   else if(a==='hnall'){window._hAll=window._hAll||{};window._hAll[b.dataset.k]=!window._hAll[b.dataset.k];render()}
   else if(a==='hndone'){var hm=b.dataset.m;if(hm==='l')openLoanMsg(id,b.dataset.step);else if(hm==='p')openProMsg(id,b.dataset.f);else openFollow(id);var hs1=$('#sheet '+(hm==='f'?'#f_save':'#m_save'));if(hs1)hs1.click()}
+  else if(a==='tplopen')openTplView(id);
   else if(a==='tnew')openTpl(null);
   else if(a==='tedit')openTpl(id);
   else if(a==='tcopy'){var t=tplById(id);if(t)copy(fill(t.text,null))}
@@ -5646,6 +6100,7 @@ document.addEventListener('click',function(e){
     if(a==='brdone')bc.log.unshift({d:today(),k:'follow',t:'Business nochmal nachgefragt'});
     save();render();toast('Nächste Business-Erinnerung: '+short(brDate(bc)))}}
   else if(a==='bizans'){openBizAns(id)}
+  else if(a==='vipin'||a==='vipoff'){var vc=byId(id);if(vc){vc.log=vc.log||[];if(a==='vipin'){vc.vip=true;vc.vipNo=false;vc.log.unshift({d:today(),k:'note',t:'Ist schon in der VIP-Gruppe'})}else{vc.vip=false;vc.vipNo=false}save();if(!$('#overlay').hidden)closeSheet();render();toast(a==='vipin'?'Gemerkt. Die App fragt bei ihr nicht mehr nach der VIP-Gruppe':'VIP-Gruppe ist wieder offen')}}
   else if(a==='vipask'){openVipAsk(id)}
   else if(a==='vipdone'){var vl=loanById(id);if(vl)vipSet(vl,'ask')}
   else if(a==='loanorder'){openOrder(id)}
@@ -5702,6 +6157,10 @@ document.addEventListener('click',function(e){
   else if(a==='accent'){S.profile.accent=b.dataset.c;save();render();toast('Farbe geändert.')}
   else if(a==='resch'){openResch(id)}
   else if(a==='chopt'){openChoice(id)}
+  else if(a==='ghopen'){openGh(id)}
+  else if(a==='pgot'){openProGot(id,b.dataset.f)}
+  else if(a==='askcopy'){var kc=byId(id);if(kc)copy(askTxt(kc))}
+  else if(a==='askdone'||a==='asklater'){var ac0=byId(id);if(ac0&&ac0.biz){ac0.log=ac0.log||[];if(a==='askdone'){delete ac0.biz.ask;ac0.log.unshift({d:today(),k:'follow',t:'Business: nachgefragt, ob schon Zeit war'})}else ac0.biz.ask=addDays(today(),4);save();render();toast(a==='askdone'?'Erledigt':'Erinnerung am '+short(ac0.biz.ask))}}
   else if(a==='reschord'){openReschOrd(id,b.dataset.o,b.dataset.f)}
   else if(a==='hidec'){var hc=byId(id);if(hc){S.hid=S.hid||{};S.hid['c'+hc.id+':'+hc.next]=1;save();render();toast('Aus „Heute“ entfernt. Der Kontakt bleibt erhalten.')}}
   else if(a==='hideall'){hideAllHeute();render();toast('Heute ist leer. Neue Punkte erscheinen an ihrem Tag.')}
@@ -5748,7 +6207,7 @@ var posY=0;
 (function(){var p;try{p=JSON.parse(localStorage.getItem(POSKEY)||'null')}catch(e){p=null}
   if(!p||['heute','kontakte','namen','koffer','vorlagen','todo','nwk','notiz','bestand','kasse','team','msg','mehr'].indexOf(p.tab)<0)return;
   tab=p.tab;posY=+p.y||0;posTv=true;if(Array.isArray(p.hist))tabHist=p.hist;
-  mehrView=p.mv||mehrView;teamView=p.tv||'tp';tpIdx=+p.ti||0;if(KPAGES.indexOf(p.ks)>=0)kseg=p.ks;if(KART.indexOf(p.ka)>=0)kArt=p.ka;kView=p.kv||kView;if(p.d===today())kMon=p.km||'';nbView=p.nb||nbView;nbMode=p.nm||nbMode;nwkV=p.nw||nwkV;filter=p.f||filter;if(p.ho&&p.d===today())window._ho=p.ho;
+  mehrView=p.mv||mehrView;teamView=p.tv||'tp';tpIdx=+p.ti||0;if(KPAGES.indexOf(p.ks)>=0)kseg=p.ks;if(KART.indexOf(p.ka)>=0)kArt=p.ka;kView=p.kv||kView;if(p.d===today())kMon=p.km||'';nbView=p.nb||nbView;nbMode=p.nm||nbMode;nwkV=p.nw||nwkV;filter=p.f||filter;if(p.ho&&p.d===today()){window._ho=p.ho;msgZu()}
   try{history.replaceState(null,'','#'+tab)}catch(e){}
 })();
 try{history.scrollRestoration='manual'}catch(e){}
@@ -5761,6 +6220,7 @@ try{render()}catch(e){tab='heute';mehrView='menu';teamView='tp';filter='alle';po
 })();
 window.addEventListener('scroll',posSoon,{passive:true});document.addEventListener('click',posSoon);
 window.addEventListener('pagehide',posSave);document.addEventListener('visibilitychange',function(){if(document.hidden)posSave();else if(S.noticeSeen&&S.tpAsk)setTimeout(function(){var ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;nagCheck()},900)});
+if(!hasLock()&&S.noticeSeen)setTimeout(waBack,300);
 if(hasLock())showLock();else if(!S.noticeSeen)setTimeout(showNotice,400);else if(!S.tpAsk)setTimeout(askTp,700);else setTimeout(nagCheck,900);
 setTimeout(function(){try{nativeInit()}catch(e){}},1200);
 })();
