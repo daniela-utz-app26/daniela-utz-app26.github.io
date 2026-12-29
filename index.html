@@ -686,7 +686,7 @@ function weekCount(){
   S.contacts.forEach(function(c){c.log.forEach(function(l){if(l.k==='follow'&&l.d>=w)n++})});
   return n;
 }
-var APPV=576,_nvShown=false;
+var APPV=577,_nvShown=false;
 function checkNewVersion(){
   if(_nvShown||!window.fetch)return;
   try{fetch(location.href,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -5013,6 +5013,17 @@ function typeCounts(list){
   list.forEach(function(x){var t=x.type||'kontakt';n[t]=(n[t]||0)+1});
   return Object.keys(lab).filter(function(k){return n[k]}).map(function(k){return n[k]+' '+lab[k]}).join(', ');
 }
+/* Notizen aus der Tabelle bei schon vorhandenen Personen ergänzen: nichts überschreiben, nichts doppelt */
+function impNote(c,note){var ch=false,has=function(all,parts,v){v=v.toLowerCase();return parts.some(function(p){return p.trim().toLowerCase()===v})||(v.length>3&&all.toLowerCase().indexOf(v)>=0)};
+  String(note||'').split('\n').forEach(function(l){l=l.trim();if(!l)return;var m=RX_LAB.exec(l),k='';
+    if(m)Object.keys(NOTE_LABEL).forEach(function(x){if(NOTE_LABEL[x].toLowerCase()===m[1].toLowerCase())k=x});
+    if(k){var v=l.slice(m[0].length).trim(),cur=noteVal(c,NOTE_LABEL[k]);if(!v||(cur&&has(cur,cur.split(' | '),v)))return;setNoteVal(c,k,cur?cur+' | '+v:v)}
+    else{var w=/^Woher kenne ich sie:\s*(.+)$/i.exec(l);if((c.note&&has(c.note,c.note.split('\n'),l))||(w&&c.source&&has(c.source,[c.source],w[1])))return;c.note=(c.note?c.note+'\n':'')+l}
+    ch=true});return ch}
+/* Nur ein Vorname und zwei verschiedene Nummern: das sind zwei Personen. Bei mehreren gleichen Namen zählt die gleiche Nummer */
+function impPairs(pairs){var dif=function(p){return !!(p.c.phone&&p.x.phone&&digits(p.c.phone)!==digits(p.x.phone))};
+  pairs=pairs.filter(function(p){return !(dif(p)&&ntok(p.c.name).length<2)});
+  pairs.forEach(function(p){var g=pairs.filter(function(q){return q.x===p.x}),b=g.filter(function(q){return q.c.phone&&q.x.phone&&!dif(q)})[0]||g[0];p.main=b===p});return pairs}
 function openImport(){
   openSheet(head('Namensliste einfügen')+
     '<p class="hint" style="margin:0 0 12px">Kopiere deine Tabelle aus Google Sheets (mit der Kopfzeile) und füge sie hier ein, oder wähle eine Datei. Auch eine einfache Liste geht, ein Kontakt pro Zeile, zum Beispiel „Anna Müller, 0176 1234567“. Die Daten bleiben auf deinem Handy.</p>'+
@@ -5041,9 +5052,9 @@ function openImport(){
     var pr=parseAny(ta.value),list=pr.list;
     if(!list.length){toast('Bitte zuerst die Liste einfügen');return}
     var only=$('#i_only').checked,days=$('#i_next').value,pick=$('#i_type').value,added=0,filled=0,skipped=0,batch=String(Date.now());
-    var pairs=matchBook(list,!!pr.vcf);
+    var pairs=matchBook(list,!!pr.vcf),noted=0;if(!pr.vcf)pairs=impPairs(pairs);
     pairs.forEach(function(p){
-      p.x._used=true;
+      p.x._used=true;if(!pr.vcf&&!only&&p.main){if(impNote(p.c,p.x.note))noted++;if(pick==='auto'&&p.c.type==='kontakt'&&p.x.type)p.c.type=p.x.type}
       if(p.x.bd&&!p.c.bd)p.c.bd=p.x.bd;if(!p.c.phone&&p.x.phone){p.c.phone=p.x.phone;filled++}else skipped++;
     });
     var seen={};
@@ -5054,7 +5065,7 @@ function openImport(){
       added++;
     });
     save();closeSheet();render();
-    toast(only?filled+' Handynummern ergänzt, '+(S.contacts.length-filled-skipped)+' Kontakte ohne Treffer':added+' Kontakte importiert'+(filled?', '+filled+' Nummern ergänzt':'')+(skipped?', '+skipped+' schon vorhanden':''));
+    toast(only?filled+' Handynummern ergänzt, '+(S.contacts.length-filled-skipped)+' Kontakte ohne Treffer':added+' Kontakte importiert'+(noted?', bei '+noted+' Notizen ergänzt':'')+(filled?', '+filled+' Nummern ergänzt':'')+(skipped?', '+skipped+' schon vorhanden':''));
   });
 }
 
