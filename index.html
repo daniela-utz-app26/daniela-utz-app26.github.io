@@ -412,7 +412,7 @@ body.nlwide .ueb{border-radius:0;border-left:0;border-right:0}
   <button data-tab="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.4-3.2 2.7-5 5.5-5s5.1 1.8 5.5 5"/><path d="M18 8v6M15 11h6"/></svg><span class="nt">Team</span></button>
   <button data-tab="nwk"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.5"/><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M10.8 7.7l-4 7.6M13.2 7.7l4 7.6M8 17.5h8"/></svg><span class="nt">Net-<br>worken</span></button>
   <a id="nav_cho" target="_blank" rel="noopener" href="https://play.google.com/store/apps/details?id=air.chogan.app" style="text-decoration:none"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="nt">Chogan-<br>App</span></a>
-  <button data-tab="kasse" id="nav_kasse"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.4 0-2.4.7-2.4 1.8 0 2.4 5 1.2 5 3.7 0 1.1-1.1 1.9-2.6 1.9-1.2 0-2.2-.5-2.7-1.4M12 6.5V8m0 8v1.5"/></svg><span class="nt">Kasse</span></button>
+  <button data-tab="kasse" id="nav_kasse"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.4 0-2.4.7-2.4 1.8 0 2.4 5 1.2 5 3.7 0 1.1-1.1 1.9-2.6 1.9-1.2 0-2.2-.5-2.7-1.4M12 6.5V8m0 8v1.5"/></svg><span class="nt">Bestellung<br>Kasse</span></button>
   <button data-tab="namen"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><path d="M5 10h14M5 15h14M10 5v14"/></svg><span class="nt">Namens-<br>Liste</span></button>
   <button data-tab="kontakte"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.4-3.2 2.7-5 5.5-5s5.1 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.5.1 4 1.6 4.3 4.3"/></svg><span class="nt">Kontakte</span></button>
   <button data-tab="notiz"><svg viewBox="0 0 24 24"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h6M9.5 12h6M9.5 16h4"/></svg><span class="nt">Notizen</span></button>
@@ -700,7 +700,7 @@ function weekCount(){
   S.contacts.forEach(function(c){c.log.forEach(function(l){if(l.k==='follow'&&l.d>=w)n++})});
   return n;
 }
-var APPV=591,_nvShown=false;
+var APPV=592,_nvShown=false;
 function checkNewVersion(){
   if(_nvShown||!window.fetch)return;
   try{fetch(location.href,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -921,7 +921,7 @@ function loanSteps(l){
   s.push({k:'s3',date:mid,label:'Tag 3: Rückgabe ankündigen',tpl:'k3'});
   if(post)s.push({k:'lab',date:mid,label:'Rücksendeetikett schicken',tpl:'k5'});
   s.push({k:'biz',date:mid,label:'Frage zum Business',tpl:'bz1'});
-  if(post)s.push({k:'s4',date:last,label:'Koffer zurückgesendet?'});
+  if(post)s.push({k:'s4',date:last,label:l.done&&l.done.s4?'Koffer zurückgesendet':'Koffer zurückgesendet?'});
   return s;
 }
 function pendingSteps(l){var t=today(),h=new Date().getHours();return loanSteps(l).filter(function(x){return (x.date<t||(x.date===t&&!(x.eve&&h<18)))&&!(l.done&&l.done[x.k])})}
@@ -957,7 +957,8 @@ function loanInfo(l){
   if(l.back){o.k='back';o.t='Zurück am '+short(l.back);return o}
   if(!l.recv){o.t=post?'Unterwegs, noch nicht angekommen':'Übergabe noch offen';return o}
   var last=loanLast(l),d=diff(t,last),day=diff(l.recv,t)+1,nd=diff(l.recv,last)+1;
-  if(d<0){o.k='over';o.t='Rückgabe überfällig seit '+(-d)+(d===-1?' Tag':' Tagen')}
+  if(ksSent(l)){o.t='Zurückgesendet am '+short(ksSent(l))}
+  else if(d<0){o.k='over';o.t='Rückgabe überfällig seit '+(-d)+(d===-1?' Tag':' Tagen')}
   else if(day<1)o.t=(post?'Erhalt':'Übergabe')+' am '+short(l.recv);
   else if(d===0){o.k='today';o.t='Tag '+nd+' von '+nd+', heute zurück'}
   else o.t='Tag '+day+' von '+nd+', zurück bis '+short(last);
@@ -971,6 +972,7 @@ function loanList(l){
   if(post&&(d.fav||!l.recv))add('fav','Gefallen-Nachricht',d.fav,at.fav);
   add('recv',post?'Koffer angekommen':'Koffer abgegeben',!!l.recv,l.recv);
   if(l.recv)loanSteps(l).forEach(function(x){add(x.k,x.label,d[x.k],at[x.k])});
+  if(l.back&&ksSent(l))add('s4','Koffer zurückgesendet',true,ksSent(l));
   add('back',post?'Koffer erhalten':'Koffer zurückgebracht',!!l.back,l.back);
   return o;
 }
@@ -992,6 +994,25 @@ function retBox(l){if(!l.recv||l.back)return '';
 function retBind(root){Array.prototype.forEach.call(root.querySelectorAll('[data-rt]'),function(x){var l=loanById(x.dataset.rt),i=x.querySelector('.rt_d');if(!l)return;
   i.addEventListener('change',function(){if(!retSet(l,i.value))i.value=loanLast(l)});
   x.addEventListener('click',function(e){var b=e.target.closest('[data-rn]');if(!b)return;var n=addDays(loanLast(l),+b.dataset.rn);if(retSet(l,n))i.value=n})})}
+/* Koffer zurückgesendet bzw. wieder erhalten: Tag auswählen, auch rückwirkend */
+function ksSent(l){return loanMode(l)==='post'&&l.done&&l.done.s4&&l.doneAt&&l.doneAt.s4||null}
+function openKDate(id,k){var l=loanById(id);if(!l||!l.recv)return;var bk=k==='back',cur=bk?l.back:ksSent(l),post=loanMode(l)==='post',w=bk?(post?'wieder erhalten':'zurückgebracht'):'zurückgesendet';
+  openSheet(head(bk?(post?'Wann hast du den Koffer wieder erhalten?':'Wann wurde der Koffer zurückgebracht?'):'Wann wurde der Koffer zurückgesendet?')+
+    '<p class="meta" style="margin:0 0 12px">'+esc(loanName(l))+' · bekommen am '+short(l.recv)+'<br>Du kannst auch einen Tag auswählen, der schon vorbei ist.</p>'+
+    '<div class="chips" id="kd_q" style="margin-bottom:14px">'+[[0,'Heute'],[-1,'Gestern'],[-2,'Vorgestern']].map(function(x){return '<button type="button" class="chip" data-d="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
+    '<label class="field"><span>Oder Datum auswählen</span><input type="date" id="kd_d" value="'+(cur||today())+'" min="'+l.recv+'" max="'+today()+'"></label>'+
+    '<div class="actions"><button class="btn primary block" id="kd_ok">Speichern</button>'+(!bk&&l.done&&l.done.s4?'<button class="btn block" id="kd_x">Doch nicht zurückgesendet</button>':'')+'</div>');
+  function mark(){var v=$('#kd_d').value;Array.prototype.forEach.call($('#kd_q').children,function(x){x.classList.toggle('on',addDays(today(),+x.dataset.d)===v)})}
+  $('#kd_q').addEventListener('click',function(e){var b=e.target.closest('button[data-d]');if(!b)return;$('#kd_d').value=addDays(today(),+b.dataset.d);mark()});
+  $('#kd_d').addEventListener('input',mark);mark();
+  $('#kd_ok').addEventListener('click',function(){var d=$('#kd_d').value;l=loanById(id);if(!l)return;
+    if(!d){toast('Bitte ein Datum auswählen.');return}
+    if(d>today()){toast('Das Datum liegt in der Zukunft.');return}
+    if(d<l.recv){toast('Die Person hat den Koffer erst am '+short(l.recv)+' bekommen.');return}
+    if(bk){var c=loanContact(l),e=c&&(c.log||[]).filter(function(x){return x.d===l.back&&x.t===kaW(l)+' zurückgebracht'})[0];if(e)e.d=d;if(l.bkN&&!l.bkN.nx)l.bkN.nx=addDays(l.back,1);l.back=d}
+    else{if(!l.done)l.done={};if(!l.doneAt)l.doneAt={};l.done.s4=true;l.doneAt.s4=d}
+    save();closeSheet();render();toast('Koffer '+w+' am '+short(d))});
+  var kx=$('#kd_x');if(kx)kx.addEventListener('click',function(){l=loanById(id);if(!l)return;l.done.s4=false;if(l.doneAt)delete l.doneAt.s4;save();closeSheet();render();toast('Häkchen entfernt')})}
 function openRet(id){var l=loanById(id);if(!l)return;openSheet(head('Rückgabe: '+esc(first(loanName(l))))+retBox(l)+'<button type="button" class="btn primary block" id="rt_ok" style="margin-top:12px">Fertig</button>');retBind($('#sheet'));$('#rt_ok').addEventListener('click',function(){closeSheet()})}
 function kofferBlock(c){
   var items=personKoffer(c);if(!items.length)return c.kHad?'<div class="hr"></div><p class="eyebrow">Koffer</p><div class="mini" style="display:block"><b>Schon gehabt</b><br>'+esc(c.kHad)+kbLines(c)+'<br><button type="button" class="btn small" data-act="kbopen" data-id="'+c.id+'">'+(c.kb?'Bestellung / Feedback ändern':'Bestellung / Feedback eintragen')+'</button></div>':'';
@@ -1070,11 +1091,12 @@ function loanBtns(l){var id=' data-id="'+l.id+'"',post=loanMode(l)==='post',d=l.
     return (arrDue(l)?M('arr','Nachfragen'):(!d.ship?M('ship','Nachricht'):''))+kcBtn('Angekommen','data-act="loanrecv"'+id,arrDue(l)||!d.ship)}
   var p=pendingSteps(l)[0],late=loanLast(l)<=today(),o='';
   if(late)o+=kcBtn('Ist zurück','data-act="loanback"'+id);
-  if(p)o+=p.k==='s4'?(late?'':kcBtn('Erledigt','data-act="tick" data-kind="l" data-k="s4"'+id)):M(p.k,{s2:'Nachfassen',s3:'Ankündigen',lab:'Etikett',biz:'Business'}[p.k]||p.label,late);
+  if(p)o+=p.k==='s4'?(late?'':kcBtn('Zurückgesendet','data-act="kdate" data-k="s4"'+id)):M(p.k,{s2:'Nachfassen',s3:'Ankündigen',lab:'Etikett',biz:'Business'}[p.k]||p.label,late);
   return o}
 function loanLine(l){var i=loanInfo(l),t=i.t,post=loanMode(l)==='post';
   if(l.back)t='zurück '+sd(l.back)+(l.ordSt==='yes'?' · Bestellung da':(l.ordSt==='no'?' · keine Bestellung':' · Bestellung offen'))+(vipDue(l)?' · VIP-Frage offen':'');
   else if(!l.recv&&post)t='verschickt '+(l.sent?sd(l.sent):'–')+(arrDue(l)?' · noch keine Meldung':'');
+  else if(ksSent(l))t='zurückgesendet '+sd(ksSent(l))+' · noch nicht bei dir';
   else if(l.recv){var la=loanLast(l),dd=diff(today(),la),p=pendingSteps(l)[0];
     t=dd<0?'überfällig seit '+(-dd)+(dd===-1?' Tag':' Tagen'):(dd===0?'heute zurück':'zurück bis '+sd(la));
     if(dd>0&&p)t+=' · '+({s2:'Nachfassen',s3:'Rückgabe ankündigen',lab:'Etikett schicken',biz:'Business-Frage'}[p.k]||p.label)}
@@ -1097,6 +1119,8 @@ function loanCard(l){
     rows.push(stepRow(label,sub,st,done?'':b,tick));
   }
   var T=function(k){return 'data-act="tick" data-kind="l" data-k="'+k+'" data-id="'+l.id+'"'};
+  var KD=function(k){return 'data-act="kdate" data-k="'+k+'" data-id="'+l.id+'"'};
+  function sentRow(){rows[rows.length-1]=stepRow('Koffer zurückgesendet',ksSent(l)?'Am '+short(ksSent(l)):'Datum fehlt noch','done','<button type="button" class="lnk" '+KD('s4')+'>Datum ändern</button>',KD('s4'))}
   var B=function(act,step,txt){return '<button class="btn small" data-act="'+act+'"'+id+(step?' data-step="'+step+'"':'')+'>'+txt+'</button>'};
   if(!l.back){
     if(!l.recv){
@@ -1113,13 +1137,14 @@ function loanCard(l){
       if(post)row('Gefallen anfragen','Wenn die Person Ja gesagt hat',d.fav,B('loanmsg','fav','Nachricht'),true,true,T('fav'));
       loanSteps(l).forEach(function(x){
         var due=x.date<=t;
-        row(x.label,due?(x.eve?'Heute abends':(x.date<t?'Fällig seit '+short(x.date):'Heute')):'Ab '+short(x.date)+(x.eve?', abends':''),d[x.k],(x.k==='s4'?'<button class="btn small" '+T(x.k)+'>Erledigt</button>':B('loanmsg',x.k,'Nachricht')),false,due,T(x.k));
+        row(x.label,due?(x.eve?'Heute abends':(x.date<t?'Fällig seit '+short(x.date):'Heute')):'Ab '+short(x.date)+(x.eve?', abends':''),d[x.k],(x.k==='s4'?'<button class="btn small" '+KD('s4')+'>Eintragen</button>':B('loanmsg',x.k,'Nachricht')),false,due,x.k==='s4'?KD('s4'):T(x.k));if(x.k==='s4'&&d.s4)sentRow()
       });
       row(post?'Koffer erhalten':'Koffer zurückgebracht','Sobald er wieder bei dir ist',false,B('loanback','',post?'Koffer erhalten':'Koffer zurückgebracht'),false,loanSteps(l).every(function(x){return d[x.k]}),'data-act="loanback" data-id="'+l.id+'"');
     }
   }
   if(l.back){
-    row(post?'Koffer erhalten':'Koffer zurückgebracht','Zurück am '+short(l.back),true,'',false,true,'data-act="loanunback" data-id="'+l.id+'"');
+    if(post&&l.recv){if(d.s4){rows.push('');sentRow()}else row('Koffer zurückgesendet','Datum nachtragen, wenn du möchtest',false,'<button class="btn small" '+KD('s4')+'>Eintragen</button>',true,true,KD('s4'))}
+    rows.push(stepRow(post?'Koffer erhalten':'Koffer zurückgebracht','Zurück am '+short(l.back),'done',l.recv?'<button type="button" class="lnk" '+KD('back')+'>Datum ändern</button>':'','data-act="loanunback" data-id="'+l.id+'"'));
     row('Bestellung',l.ordSt?(l.ordSt==='yes'?'Abgegeben: '+esc(l.order||'siehe Foto'):'Keine Bestellung'+(l.noReason?': '+esc(l.noReason):'')):'Abgegeben oder keine Bestellung?',!!l.ordSt,B('loanorder','','Eintragen'),false,true,'data-act="loanorder" data-id="'+l.id+'"');
   }
   if(c0){var bz=(c0.biz&&c0.biz.state)||'',bd1=!!bz&&bz!=='offen',by=c0.biz&&c0.biz.say;
@@ -2159,7 +2184,7 @@ function cellVal0(c,k){
     personKoffer(c).forEach(function(x){
       if(x.type==='req'){ps.push((x.r.art?kaName(x.r)+': ':'')+'Anfrage offen'+(x.r.note?': '+String(x.r.note).replace(/\s+/g,' ').trim():''));return}
       var l=x.l,m=loanMode(l)==='post'?'verschickt':'persönlich',ka=l.art?kaName(l)+': ':'';
-      if(l.recv)ps.push(ka+'ausgeliehen '+short(l.recv)+' ('+m+')'+(l.back?', zurück '+short(l.back):', unterwegs'));
+      if(l.recv)ps.push(ka+'ausgeliehen '+short(l.recv)+' ('+m+')'+(ksSent(l)?', zurückgesendet '+short(ksSent(l)):'')+(l.back?', zurück '+short(l.back):ksSent(l)?'':', unterwegs'));
       else ps.push(ka+(m==='verschickt'?'verschickt, noch nicht angekommen':'Übergabe offen'));
       if(l.fb)ps.push(l.fb);
       if(l.note)ps.push(l.note);
@@ -2222,8 +2247,8 @@ function setNoteVal(c,k,val){
 }
 function hexRgba(h,a){var m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h||'');return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':''}
 function hexMix(h,a){var m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h||'');if(!m)return '';var f=function(x){return Math.round(255-a*(255-parseInt(x,16)))};return 'rgb('+f(m[1])+','+f(m[2])+','+f(m[3])+')'}
-function cellStyle(c,k){var h=c.mk&&c.mk[k==='name'?'n':k];return h?' style="background:'+(hexMix(h,.75))+'"':''}
-/* Keine automatischen Farben in der Namensliste: nur was von Hand markiert ist (cellStyle) */
+function cellStyle(c,k){var h=c.mk&&c.mk[k==='name'?'n':k];if(!h&&k==='name'&&nlKunde(c))return ' style="background:#CDD1D7"';return h?' style="background:'+(hexMix(h,.75))+'"':''}
+/* Einzige automatische Farbe: Name grau, wenn Kunde/bestellt. Eigene Markierung geht immer vor (cellStyle) */
 function cellClass(c,k,v){return ''}
 var MKCOL=[['FFE600','Gelb'],['FF9900','Orange'],['F04438','Rot'],['FF5FA2','Pink'],['A855F7','Lila'],['4A90FF','Blau'],['22C7C7','Türkis'],['4CC24C','Grün'],['8A9099','Grau']];
 function mkHex(v){return typeof v==='string'?v.replace('#','').toUpperCase():''}
@@ -4159,12 +4184,35 @@ function kCard(title,s,prev,next){
 }
 function kLine(l,v,b){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0'+(b?';border-top:1px solid var(--line);font-weight:700':'')+'"><span>'+l+'</span><span style="white-space:nowrap">'+keur(v)+'</span></div>'}
 function kYears(all){var t=kToday(),c=+t.slice(0,4),lo=c,hi=c+(t.slice(5,7)==='12'?1:0),v=+kMon.slice(0,4);all.forEach(function(x){var y=+(x.d||'').slice(0,4);if(y>2000&&y<2100){if(y<lo)lo=y;if(y>hi)hi=y}});if(v<lo)lo=v;if(v>hi)hi=v;var r=[];for(var i=lo;i<=hi;i++)r.push(i);return r}
+/* Bestellungen und Kassenbuch teilen sich eine Taste. Zuerst kommen die Bestellungen */
+var kTop='b',obQ='',obAll=false;
+(function(){var n=document.getElementById('nav_kasse');if(n)n.addEventListener('click',function(){kTop='b';obQ='';obAll=false},true);
+  var st=document.createElement('style');st.textContent='.kseg2{display:flex;gap:6px;margin:0 0 12px}.kseg2 button{flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:15px;font-weight:700;padding:6px 4px}.kseg2 button.on{background:#2F3137;color:#fff;border-color:#2F3137}.obr{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line)}.obr:first-child{border-top:0}.obr .t{flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;font:inherit;color:var(--ink);overflow-wrap:anywhere}.obr .t b{display:block;font-size:15.5px}.obr .t small{display:block;font-size:13px;color:var(--muted);line-height:1.3}.obr .r{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}.obr .r>b{font-size:15px;white-space:nowrap}#main .obr .btn{min-height:34px!important;padding:4px 10px!important;font-size:13.5px!important;margin:0!important}.obl{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 16px}.obh{display:flex;justify-content:space-between;gap:8px;margin:0 2px 6px;font-size:16px;font-weight:700}';document.head.appendChild(st)})();
+function kSeg2(){var n=unpaidList().length;return '<div class="kseg2"><button type="button" data-act="ktop" data-v="b" class="'+(kTop==='b'?'on':'')+'">🛍️ Bestellungen'+(n?' ('+n+' offen)':'')+'</button><button type="button" data-act="ktop" data-v="k" class="'+(kTop==='k'?'on':'')+'">📒 Kassenbuch</button></div>'}
+function obRow(x){var o=x.o,c=x.c,sub=(x.date?short(x.date):'ohne Datum')+(KASSE_ON&&o&&o.nr?' · '+esc(o.nr):'')+'<br>'+esc(x.what||''),at=o?'data-act="ordedit" data-id="'+c.id+'" data-o="'+o.id+'"':'data-act="loanorder" data-id="'+x.l.id+'"',ph=c.phone;
+  var un=o&&o.paid===false,st=!o?'':un?'':o.paid===true?'<small style="color:#237a4b;font-weight:700">✓ '+(PMS[o.pm]||'bezahlt')+'</small>'+(/FEHLT/.test(ordState(o))?'<small style="color:var(--bad);font-weight:700">Betrag fehlt</small>':''):'';
+  var wt='';if(un&&ph){var tp=tplById('pz1'),dd=o.date?o.date.slice(8)+'.'+o.date.slice(5,7)+'.':'';wt='<a class="btn" target="_blank" rel="noopener" href="'+esc(waUrl(ph,fill(String(tp?tp.text:'Hallo {Name}, die Bestellung vom {Datum} wurde noch nicht bezahlt.').replace(/\{Datum\}/g,dd),c)))+'">Erinnern</a>'}
+  return '<div class="obr"><button type="button" class="t" '+at+'><b>'+esc(c.name)+'</b><small>'+sub+'</small></button><span class="r">'+(o&&+o.sum?'<b>'+eur(+o.sum)+'</b>':'')+st+(o&&o.paid!==true?'<button type="button" class="btn'+(un?' primary':'')+'" data-act="paychoose" data-id="'+c.id+'" data-o="'+o.id+'">Bezahlt?</button>':'')+wt+'</span></div>'}
+function obList(){var l=ordAll(),q=ntok(obQ);if(q.length)l=l.filter(function(x){var h=ntok(x.c.name+' '+(x.what||'')+' '+((x.o&&x.o.nr)||'')).join(' ');return q.every(function(w){return h.indexOf(w)>=0})});
+  var un=l.filter(function(x){return x.o&&x.o.paid===false}).reverse(),re=l.filter(function(x){return !(x.o&&x.o.paid===false)}),sum=un.reduce(function(s,x){return s+(+x.o.sum||0)},0),lim=obAll||q.length?re.length:15,out='',m='';
+  out+='<div class="obh"><span>💶 Noch nicht bezahlt ('+un.length+')</span>'+(sum?'<span style="color:var(--bad);white-space:nowrap">'+eur(sum)+'</span>':'')+'</div><div class="obl">'+(un.length?un.map(obRow).join(''):'<div class="obr"><span class="t">Nichts offen</span></div>')+'</div>';
+  out+='<div class="obh"><span>'+(re.length&&re.every(function(x){return x.o&&x.o.paid===true})?'✓ Bezahlt':'✓ Bezahlt und ältere')+' ('+re.length+')</span></div>';
+  if(!re.length)return out+'<div class="obl"><div class="obr"><span class="t">Noch keine</span></div></div>';
+  out+='<div class="obl">'+re.slice(0,lim).map(function(x){var k=(x.date||'').slice(0,7),h='';if(k!==m){m=k;h='<div class="obr" style="background:#F1F2F5;padding:5px 12px;font-size:13px;font-weight:700">'+(k?kMonName(k):'Ohne Datum')+'</div>'}return h+obRow(x)}).join('')+'</div>';
+  if(re.length>lim)out+='<button type="button" class="btn block" data-act="oball">Alle '+re.length+' anzeigen</button>';
+  return out}
+function vBestell(){$('#top').innerHTML='<h1>Bestellungen</h1><p>Alles, was du hier einträgst, steht auch beim Kontakt, in der Namensliste und, sobald bezahlt, im Kassenbuch.</p>';
+  setTimeout(function(){var i=$('#ob_q');if(i)i.addEventListener('input',function(){obQ=i.value;$('#ob_l').innerHTML=obList()})},0);
+  return kSeg2()+'<button type="button" class="btn primary block" data-act="ordnew" style="margin:0 0 12px">＋ Neue Bestellung</button>'+(ordAll().length>5?'<input type="search" id="ob_q" autocomplete="off" placeholder="Name, Duft oder Bestellnummer suchen" value="'+esc(obQ)+'" style="margin:0 0 14px">':'')+'<div id="ob_l">'+obList()+'</div>'}
 function vKasse(){
+  if(kTop==='b')return vBestell();
+  return kSeg2()+vKasseB()}
+function vKasseB(){
   S.kasse=S.kasse||[];if(!kMon)kMon=kToday().slice(0,7);
   var all=S.kasse,yr=kMon.slice(0,4);
   var chips='<div class="chips" style="margin-bottom:10px"><button class="chip'+(kView==='m'?' on':'')+'" data-act="kview" data-v="m">Monat</button><button class="chip'+(kView==='y'?' on':'')+'" data-act="kview" data-v="y">Jahr</button><span style="flex:0 0 1px;background:var(--line);margin:4px 4px"></span>'+kYears(all).map(function(y){return '<button class="chip'+(String(y)===yr?' on':'')+'" data-act="kyear" data-y="'+y+'">'+y+'</button>'}).join('')+'</div>';
   var G='color:#2e8b57;text-align:right',R='color:#b5386e;text-align:right';
-  var btns='<div class="actions" style="margin:0 0 10px"><button class="btn primary" style="flex:1" data-act="ksnew" data-t="e">➕ Einnahme</button><button class="btn" style="flex:1" data-act="ksnew" data-t="a">➖ Ausgabe</button></div><div class="actions" style="margin:0 0 10px"><button class="btn" style="flex:1" data-act="ordnew">🛍️ Bestellung</button><button class="btn" style="flex:1" data-act="ordall">Alle Bestellungen</button></div>';
+  var btns='<div class="actions" style="margin:0 0 10px"><button class="btn primary" style="flex:1" data-act="ksnew" data-t="e">➕ Einnahme</button><button class="btn" style="flex:1" data-act="ksnew" data-t="a">➖ Ausgabe</button></div>';
   $('#top').innerHTML='<h1>Kassenbuch</h1><p>Nur für dich. Die Einträge liegen nur auf deinem Handy.</p>';
   if(kView==='y'){
     var yl=all.filter(function(x){return (x.d||'').slice(0,4)===yr}),y=kSum(yl),rows='';
@@ -4474,7 +4522,7 @@ function openWeek(){
 function ordAll(){
   var out=[];
   S.contacts.forEach(function(c){(c.orders||[]).forEach(function(o){out.push({c:c,o:o,date:o.date,what:o.what,remind:o.done?'':o.remind})})});
-  S.loans.forEach(function(l){if(l.ordSt==='yes'&&l.order&&!l.ordId){var c=loanContact(l);out.push({c:c||{name:loanName(l)},date:l.back||l.recv||'',what:l.order,remind:''})}});
+  S.loans.forEach(function(l){if(l.ordSt==='yes'&&l.order&&!l.ordId){var c=loanContact(l);out.push({c:c||{name:loanName(l)},date:l.back||l.recv||'',what:l.order,remind:'',l:l})}});
   return out.sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
 }
 function ordMehr(){
@@ -6078,7 +6126,7 @@ document.addEventListener('click',function(e){
     var lu=loanById(id);
     if(lu&&lu.back){var uc=loanContact(lu),ub=lu.back;lu.back=null;
       if(uc){var ui=(uc.log||[]).findIndex(function(x){return x.d===ub&&x.t===kaW(lu)+' zurückgebracht'});if(ui>=0)uc.log.splice(ui,1);
-        if(lu.bkN&&uc.next===addDays(ub,1)&&!uc.why)uc.next=lu.bkN.o}
+        if(lu.bkN&&uc.next===(lu.bkN.nx||addDays(ub,1))&&!uc.why)uc.next=lu.bkN.o}
       delete lu.bkN;openCards[lu.id]=true;save();render();toast('„Koffer erhalten“ wieder abgewählt')}
   }
   else if(a==='probesent'){
@@ -6094,6 +6142,7 @@ document.addEventListener('click',function(e){
     }
   }
   else if(a==='loanret'){openRet(id)}
+  else if(a==='kdate'){openKDate(id,b.dataset.k)}
   else if(a==='brdate'){openBrDate(id)}
   else if(a==='brdone'||a==='brlater'){var bc=byId(id);if(bc&&bc.biz){
     if(a==='brlater')brSet(bc,addDays(today(),28));else brNext(bc);bc.log=bc.log||[];
@@ -6107,6 +6156,8 @@ document.addEventListener('click',function(e){
   else if(a==='loanorder2'){openOrder(id,true)}
   else if(a==='ordnew'){openOrdPick()}
   else if(a==='ordall'){openOrdAll()}
+  else if(a==='ktop'){kTop=b.dataset.v;render();window.scrollTo(0,0)}
+  else if(a==='oball'){obAll=true;$('#ob_l').innerHTML=obList()}
   else if(a==='weekview'){openWeek()}
   else if(a==='wkclose'){S.wkD=today();save();render()}
   else if(a==='kallback'){kAllBack=!kAllBack;render()}
