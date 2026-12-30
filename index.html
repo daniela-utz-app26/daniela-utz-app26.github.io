@@ -700,7 +700,7 @@ function weekCount(){
   S.contacts.forEach(function(c){c.log.forEach(function(l){if(l.k==='follow'&&l.d>=w)n++})});
   return n;
 }
-var APPV=593,_nvShown=false;
+var APPV=594,_nvShown=false;
 function checkNewVersion(){
   if(_nvShown||!window.fetch)return;
   try{fetch(location.href,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -761,6 +761,7 @@ function statusLine0(c){
   var pr=c.probes&&c.probes.length?c.probes[c.probes.length-1]:null;
   var lo=personKoffer(c).filter(function(x){return x.type==='loan'&&!x.l.back})[0];
   if(lo)return stripTags(kofferLine(c))||'Koffer ist unterwegs';
+  if(c.next&&c.why===KOW)return KOW;
   if(pr&&pr.date){
     var t='Pröbchen'+(pr.sort?' ('+pr.sort+')':'')+' verschickt am '+short(pr.date);
     if(pr.fb)return t+' · Feedback erhalten';
@@ -1023,6 +1024,19 @@ function openKDate(id,k){var l=loanById(id);if(!l||!l.recv)return;var bk=k==='ba
     save();closeSheet();render();toast('Koffer '+w+' am '+short(d))});
   var kx=$('#kd_x');if(kx)kx.addEventListener('click',function(){l=loanById(id);if(!l)return;l.done.s4=false;if(l.doneAt)delete l.doneAt.s4;save();closeSheet();render();toast('Häkchen entfernt')})}
 function openRet(id){var l=loanById(id);if(!l)return;openSheet(head('Rückgabe: '+esc(first(loanName(l))))+retBox(l)+'<button type="button" class="btn primary block" id="rt_ok" style="margin-top:12px">Fertig</button>');retBind($('#sheet'));$('#rt_ok').addEventListener('click',function(){closeSheet()})}
+/* Hatte die Person schon einen Koffer? Mit Datum, damit man es im Kontakt sofort sieht */
+function koHad(c){var o=[],f=function(d){return d?d.slice(8)+'.'+d.slice(5,7)+'.'+d.slice(0,4):''},ls=personKoffer(c).filter(function(x){return x.type==='loan'}).map(function(x){return x.l}).sort(function(a,b){return String(b.recv||b.sent||'').localeCompare(String(a.recv||a.sent||''))});
+  ls.forEach(function(l){var n=kaName(l),a=l.recv||l.sent;
+    if(l.back)o.push('✓ '+n+' hatte die Person schon'+(a?' am '+f(a):'')+' (zurück am '+f(l.back)+')');
+    else if(l.recv)o.push('🧳 '+n+' ist gerade bei der Person, seit '+f(l.recv));
+    else o.push('📦 '+n+' ist unterwegs zu der Person'+(l.sent?', verschickt am '+f(l.sent):''))});
+  var v=noteVal(c,'Koffer');
+  if(c.kHad)o.push('✓ Koffer hatte die Person schon: '+c.kHad);
+  else if(v&&RX_K.test(v)&&!RX_KN.test(v))o.push('✓ Koffer hatte die Person schon: '+v);
+  else if(!ls.length&&c.mk&&c.mk.f)o.push('✓ Koffer hatte die Person schon (kein Datum eingetragen)');
+  return o}
+function koField(c){var h=koHad(c);return '<div class="field"><span>Koffer</span>'+(h.length?'<div id="e_khint" style="padding:12px;margin:0 0 8px;border-radius:12px;background:#E3F1E8;color:#17502F;font-weight:700;font-size:15px;line-height:1.4">'+h.map(function(x){return '<div>'+esc(x)+'</div>'}).join('')+'</div>':'')+
+  '<button type="button" class="btn'+(h.length?' small':'')+'" data-act="ekoffer" data-id="'+c.id+'"'+(h.length?'':' style="width:100%"')+'>'+(h.length?'＋ Noch einen Koffer eintragen':'🧳 Koffer für diese Person eintragen')+'</button></div>'}
 function kofferBlock(c){
   var items=personKoffer(c);if(!items.length)return c.kHad?'<div class="hr"></div><p class="eyebrow">Koffer</p><div class="mini" style="display:block"><b>Schon gehabt</b><br>'+esc(c.kHad)+kbLines(c)+'<br><button type="button" class="btn small" data-act="kbopen" data-id="'+c.id+'">'+(c.kb?'Bestellung / Feedback ändern':'Bestellung / Feedback eintragen')+'</button></div>':'';
   return '<div class="hr"></div><p class="eyebrow">Koffer</p>'+(c.kHad?'<div class="mini" style="display:block"><b>Früher</b><br>'+esc(c.kHad)+'</div>':'')+items.map(function(it){
@@ -1903,8 +1917,21 @@ function backupCard(){
   if(!bkLate())return '';
   return '<div id="bkrow" style="display:flex;align-items:center;gap:8px;min-height:40px;margin:0 0 8px;padding:4px 6px 4px 10px;border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:10px;background:rgba(255,255,255,.93)"><span style="font-size:17px">💾</span><span style="flex:1;min-width:0;line-height:1.2"><b style="font-size:15px">Sicherung fällig</b><small style="display:block;font-size:12.5px;color:var(--muted)">'+(S.lastBackup?'zuletzt '+sd(S.lastBackup):'noch nie gesichert')+'</small></span><button type="button" class="btn primary" data-act="dobackup" style="font-size:12.5px;padding:7px 10px;min-height:34px;margin:0">Sichern</button></div>';
 }
+/* Koffer schon gehabt: Pröbchen-Nachfassen entfällt. Kürzlich zurück und noch nichts eingetragen: stattdessen nach Feedback und Bestellung fragen.
+   Selbst gesetzte Termine (nxOwn) und Pröbchen, die erst nach dem Koffer verschickt wurden, bleiben */
+var KOW='Koffer war schon da: nach Feedback und Bestellung fragen';
+function koProTidy(){var ch=false,t=today();S.contacts.forEach(function(c){
+  if(!c.next||c.nxOwn===c.next)return;var w=c.why||'',kw=w===KOW,p0=/Pröbchen|Testpaket/.test(w)||(!w&&(c.type==='proebchen'||!!(c.mk&&(c.mk.po||c.mk.pf))||/Pröbchen/i.test(c.note||'')));if(!kw&&!p0)return;
+  var ls=personKoffer(c).filter(function(x){return x.type==='loan'&&(x.l.recv||x.l.back)}).map(function(x){return x.l});if(!ls.length&&!koHad(c).some(function(x){return x.charAt(0)==='✓'}))return;
+  var kd=ls.reduce(function(m,l){var d=l.recv||l.back;return d>m?d:m},'');
+  if(p0&&['probes','tests'].some(function(f){var p=proLast(c,f);return p&&!p.fb&&(!kd||(p.date||'')>kd)}))return;
+  var rec=ls.some(function(l){return l.back&&!l.ordSt&&!l.fb&&diff(l.back,t)<=30});
+  if(kw&&rec)return;
+  if(c.type==='proebchen'&&!proLast(c,'probes')&&!proLast(c,'tests'))c.type='kontakt';
+  if(rec)c.why=KOW;else{c.next=null;c.why='';if(p0){c.log=c.log||[];c.log.unshift({d:t,k:'note',t:'Pröbchen-Nachfassen entfällt, hatte schon den Koffer'})}}
+  ch=true});return ch}
 function fixNext(){
-  var ch=false;
+  var ch=koProTidy();
   S.contacts.forEach(function(c){
     var pr=c.probes&&c.probes.length?c.probes[c.probes.length-1]:null;
     if(pr&&pr.date&&!pr.fb&&!pr.asked&&!pr.fromList&&c.next&&/Pröbchen|Testpaket/.test(c.why||'')){
@@ -1937,9 +1964,22 @@ function hBtn(t,attr){return '<button type="button" class="btn primary" '+attr+'
 function hWa(t,phone,txt,attr){return '<a class="btn wago2" target="_blank" rel="noopener" href="'+esc(waUrl(phone,txt))+'" '+(attr||'')+'>'+t+'</a>'}
 function ghBtn(id){return '<button type="button" class="btn" data-act="ghopen" data-id="'+id+'">👻 Ghosting-Text schicken</button>'}
 function ghLast(c){return c.gh&&c.gh.length?c.gh[c.gh.length-1]:null}
+/* „Später erinnern“ bei jeder Zeile unter „Schreiben und nachfragen“: Tag frei wählbar, bis dahin ist die Zeile weg */
+function snzKey(k){if(k.charAt(0)==='l'){var l=loanById(k.slice(1));if(l)return lKey(l).replace(/w$/,'')}return k}
+function snzOff(k){var d=(S.snz||{})[snzKey(k)];if(!d||d<=today())return false;if(k.charAt(0)==='c'){var c=byId(k.slice(1));if(c&&c.next&&c.next<=today())return false}return true}
+function openSnz(k,nm){var d=addDays(today(),3),O=[[1,'Morgen'],[2,'In 2 Tagen'],[3,'In 3 Tagen'],[5,'In 5 Tagen'],[7,'In 1 Woche'],[14,'In 2 Wochen']];
+  openSheet(head('Später erinnern'+(nm?': '+esc(nm):''))+'<p class="eyebrow">Wann möchtest du wieder erinnert werden?</p><div class="chips" id="sz_c" style="flex-wrap:wrap;margin:0 0 14px">'+O.map(function(x){return '<button type="button" class="chip'+(x[0]===3?' on':'')+'" data-n="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><label class="field"><span>Oder Datum auswählen</span><input type="date" id="sz_d" min="'+addDays(today(),1)+'" value="'+d+'"></label><button type="button" class="btn primary block" id="sz_s">Speichern</button>');
+  function mk(){var v=$('#sz_d').value;Array.prototype.forEach.call($('#sz_c').children,function(b){b.classList.toggle('on',addDays(today(),+b.dataset.n)===v)})}
+  $('#sz_c').addEventListener('click',function(e){var b=e.target.closest('[data-n]');if(!b)return;$('#sz_d').value=addDays(today(),+b.dataset.n);mk()});$('#sz_d').addEventListener('input',mk);
+  $('#sz_s').addEventListener('click',function(){var v=$('#sz_d').value;if(!v||v<=today()){toast('Bitte einen Tag ab morgen auswählen');return}
+    var t=k.charAt(0),c=byId(k.slice(1));S.snz=S.snz||{};Object.keys(S.snz).forEach(function(x){if(S.snz[x]<today())delete S.snz[x]});S.snz[snzKey(k)]=v;
+    if(t==='c'&&c){c.next=v;c.nxOwn=v;['probes','tests'].forEach(function(f){var p=proLast(c,f);if(p&&!p.fb&&(p.re||(!p.asked&&!p.fromList)))p.re=v})}
+    else if(t==='y'&&c&&c.biz)c.biz.ask=v;else if(t==='z'&&c&&c.biz)brSet(c,v);else if(t==='w'&&c&&c.warm)c.warm.next=v;
+    if(c&&/[cyzw]/.test(t)){c.log=c.log||[];c.log.unshift({d:today(),k:'note',t:'Erinnerung verschoben auf '+short(v)})}
+    window._hOpen='';window._hKeep=null;save();closeSheet();render();toast('Ich erinnere dich am '+short(v))})}
 function heuteItems(L,isPro0){
   var isPro=function(c){return isPro0(c)||(hKeep('c'+c.id)&&!!(window._hPf||{})[c.id])};
-  var o=[],t=today(),A=function(k,n,w,b,x){x=x||{};x.k=k;x.n=n;x.w=w;x.b=b;o.push(x)},ID=function(c){return 'data-id="'+c.id+'"'};
+  var o=[],t=today(),A=function(k,n,w,b,x){if(snzOff(k))return;x=x||{};x.k=k;x.n=n;x.w=w;x.b=b;o.push(x)},ID=function(c){return 'data-id="'+c.id+'"'};
   bdDue().forEach(function(c){var tp=tplById('bd1');A('g'+c.id,c.name,'🎂 Hat heute Geburtstag',tp?hWa('Per WhatsApp gratulieren',c.phone,fill(tp.text,c)):'',{done:'data-act="bddone" '+ID(c),open:'data-act="edit" '+ID(c)})});
   var onWay=function(l){return !l.recv&&!arrDue(l)&&!!(l.done&&l.done.ship)};
   var kIt=function(l){var b=loanBtns(l),m=/data-step="(\w+)"/.exec(b);if(/loanback/.test(b))m=null;
@@ -1954,21 +1994,21 @@ function heuteItems(L,isPro0){
     b+=ghBtn(c.id);
     var kl=personKoffer(c).filter(function(x){return x.type==='loan'&&x.l.back&&diff(x.l.back,t)<=30}).map(function(x){return x.l}).sort(function(x,y){return y.back.localeCompare(x.back)})[0];
     var fu=pro&&pf&&proLast(c,pf)?function(){return kcFull(proCard,c,pf)}:kl?function(){return kcFull(loanCard,kl)}:null;
-    A('c'+c.id,c.name,(pro?'🧴 ':'💬 ')+(st.length>110?st.slice(0,110)+' …':st||'Nachfassen'),b,{full:fu,done:m?'data-act="hndone" data-m="'+(m[1]==='pmsg'?'p':'f')+'" data-f="'+(m[2]||'')+'" '+ID(c):'',open:'data-act="edit" '+ID(c),more:'<button type="button" class="lnk" data-act="resch" '+ID(c)+'>Termin verschieben</button><button type="button" class="lnk" data-act="chopt" '+ID(c)+'>Weitere Auswahl</button>'})};
+    A('c'+c.id,c.name,(pro?'🧴 ':'💬 ')+(st.length>110?st.slice(0,110)+' …':st||'Nachfassen'),b,{full:fu,done:m?'data-act="hndone" data-m="'+(m[1]==='pmsg'?'p':'f')+'" data-f="'+(m[2]||'')+'" '+ID(c):'',open:'data-act="edit" '+ID(c),more:'<button type="button" class="lnk" data-act="chopt" '+ID(c)+'>Weitere Auswahl</button>'})};
   var late=L.over.concat(L.tod);late.filter(isPro).forEach(con);
   hr(S.requests).forEach(function(r){var a=ID(r);A('r'+r.id,r.name,'🧳 Möchte '+(r.art?esc(kaEin(r)):'einen Koffer')+(r.way==='post'?' per Post':r.way==='hand'?', persönlich':''),!r.way?hBtn('Koffer verschickt','data-act="reqgo" data-m="post" '+a)+hBtn('Persönlich abgegeben','data-act="reqgo" data-m="hand" '+a):(r.way==='post'&&!r.contract?hBtn('Zum Koffervertrag','data-act="goreq" '+a):hBtn('Koffer vergeben','data-act="reqship" '+a)),{full:r.way?function(){return kcFull(reqCard,r)}:null,open:'data-act="goreq" '+a})});
   hq(S.psend).forEach(function(x){var gc=(x.cid&&byId(x.cid))||contactByName(x.name),gl=gc&&ghLast(gc);if(x.wait&&x.wait>t)return;A('p'+x.id,x.name,'🧴 Pröbchen verschicken'+(x.sort?': '+x.sort:'')+(gl?' · Ghosting-Text verschickt am '+short(gl.d):''),hBtn('Verschickt','data-act="pssent" '+ID(x))+(gc?ghBtn(gc.id):''),{open:'data-act="gopro"'})});
   var tp8=tplOr('t8'),tp9=tplOr('t9');
-  fuDue().forEach(function(x){var a=ID(x.c)+' data-o="'+x.o.id+'"';A('f'+x.o.id,x.c.name,'🛍️ Ist die Bestellung gut angekommen? '+(x.o.what||''),tp9?hWa('WhatsApp schreiben',x.c.phone,fill(tp9.text,x.c),'data-act="fudonewa" '+a):'',{done:'data-act="fudone" '+a,open:'data-act="edit" '+ID(x.c),more:'<button type="button" class="lnk" data-act="reschord" data-f="fu" '+a+'>Termin verschieben</button>'})});
-  ordDue().forEach(function(x){var a=ID(x.c)+' data-o="'+x.o.id+'"';A('o'+x.o.id,x.c.name,'🛍️ Nachbestellung fragen: '+(x.o.what||''),hWa('WhatsApp schreiben',x.c.phone,fill(tp8?tp8.text:'',x.c),'data-act="orddonewa" '+a),{done:'data-act="orddone" '+a,open:'data-act="edit" '+ID(x.c),more:'<button type="button" class="lnk" data-act="reschord" data-f="remind" '+a+'>Termin verschieben</button>'})});
+  fuDue().forEach(function(x){var a=ID(x.c)+' data-o="'+x.o.id+'"';A('f'+x.o.id,x.c.name,'🛍️ Ist die Bestellung gut angekommen? '+(x.o.what||''),tp9?hWa('WhatsApp schreiben',x.c.phone,fill(tp9.text,x.c),'data-act="fudonewa" '+a):'',{done:'data-act="fudone" '+a,open:'data-act="edit" '+ID(x.c)})});
+  ordDue().forEach(function(x){var a=ID(x.c)+' data-o="'+x.o.id+'"';A('o'+x.o.id,x.c.name,'🛍️ Nachbestellung fragen: '+(x.o.what||''),hWa('WhatsApp schreiben',x.c.phone,fill(tp8?tp8.text:'',x.c),'data-act="orddonewa" '+a),{done:'data-act="orddone" '+a,open:'data-act="edit" '+ID(x.c)})});
   late.filter(function(c){return !isPro(c)}).forEach(con);
-  wmDue().forEach(function(c){var ig=wmIg(c);A('w'+c.id,c.name,'🔥 Aufwärmen'+(c.warm.say?': '+c.warm.say:''),(c.phone?hWa('WhatsApp schreiben',c.phone,''):'')+(ig?'<a class="btn'+(c.phone?'':' primary')+'" target="_blank" rel="noopener" href="'+esc(ig)+'">Instagram öffnen</a>':''),{done:'data-act="wmdone" '+ID(c),open:'data-act="wmed" '+ID(c)})});
+  wmDue().forEach(function(c){var ig=wmIg(c);A('w'+c.id,c.name,'🔥 Aufwärmen: wieder Kontakt aufnehmen'+(c.warm.say?': '+c.warm.say:''),(c.phone?hWa('WhatsApp schreiben',c.phone,''):'')+(ig?'<a class="btn'+(c.phone?'':' primary')+'" target="_blank" rel="noopener" href="'+esc(ig)+'">Instagram öffnen</a>':''),{done:'data-act="wmdone" '+ID(c),open:'data-act="wmed" '+ID(c)})});
   askDue().forEach(function(c){var a=ID(c),v=c.biz.steps&&c.biz.steps.video;A('y'+c.id,c.name,'💼 Business: Nachfragen, ob '+(v?'das Infovideo schon angeschaut ist':'schon Zeit für die Infos war')+(c.biz.say?' · „'+(c.biz.say.length>70?c.biz.say.slice(0,70)+'…':c.biz.say)+'“':''),
     (c.phone?hWa('WhatsApp schreiben',c.phone,askTxt(c)):hBtn('Text kopieren','data-act="askcopy" '+a))+'<button type="button" class="btn" data-act="bizans" '+a+'>Antwort eintragen</button>',
-    {done:'data-act="askdone" '+a,open:'data-act="edit" '+a,more:'<button type="button" class="lnk" data-act="asklater" '+a+'>In 4 Tagen nochmal erinnern</button>'})});
+    {done:'data-act="askdone" '+a,open:'data-act="edit" '+a})});
   brDue().forEach(function(c){var a=ID(c);A('z'+c.id,c.name,'💼 Business aufwärmen: Komme über einen Vorwand wieder ins Gespräch · '+(c.biz.state==='ja'?'hatte Interesse':'war sich unsicher')+(c.biz.date?' am '+short(c.biz.date):'')+(c.biz.say?' · „'+(c.biz.say.length>70?c.biz.say.slice(0,70)+'…':c.biz.say)+'“':''),
     hWa('WhatsApp öffnen',c.phone,'')+hBtn('Antwort eintragen','data-act="bizans" '+a),
-    {done:'data-act="brdone" '+a,open:'data-act="edit" '+a,more:'<button type="button" class="lnk" data-act="brlater" '+a+'>In 4 Wochen erinnern</button>'})});
+    {done:'data-act="brdone" '+a,open:'data-act="edit" '+a})});
   nwDue().forEach(function(p){var a='data-act="'+(p.warm?'nwcard':'nwghost')+'" '+ID(p);A('n'+p.id,p.name,'🤝 Networken: nachfassen',hBtn('Öffnen',a),{open:a})});
   remDue().forEach(function(r){var a='data-act="remrun" '+ID(r);A('m'+r.id,r.title,'⏰ Erinnerung, noch '+remLeft(r)+' offen',hBtn('Nachrichten senden',a),{open:a})});
   alDue().forEach(function(x){A('a'+x.id,x.text,'⏰ Wecker','',{done:'data-act="aldone" '+ID(x)})});
@@ -1987,14 +2027,14 @@ function tdExtra(){var t=today(),nw=!!(S.profile&&S.profile.netw),l=(S.todos||[]
 function heuteQueue(o){
   var op=window._hOpen||'',row=function(x){var on=op===x.k;
     return '<div class="hr1'+(on?' on':'')+'"><button type="button" class="hrb" data-act="hngo" data-k="'+x.k+'" aria-expanded="'+on+'"><span><b>'+esc(x.n)+'</b><small>'+esc(x.w)+'</small></span><i>'+(on?'▴':'▾')+'</i></button>'+
-      (on?'<div class="hro">'+(x.b?'<div class="hnb">'+x.b+'</div>':'')+(x.done?'<button type="button" class="btn'+(x.b?'':' primary')+'" '+x.done+'>✓ Erledigt</button>':'')+'<div class="hn3">'+(x.more||'')+(x.open&&!x.full?'<button type="button" class="lnk" '+x.open+'>Ansehen</button>':'')+'</div></div>'+(x.full?'<div class="card kc open hfull"><p class="hft">Einzeln auswählen und notieren</p>'+x.full()+'</div>':''):'')+'</div>'};
+      (on?'<div class="hro">'+(x.b?'<div class="hnb">'+x.b+'</div>':'')+(x.done?'<button type="button" class="btn'+(x.b?'':' primary')+'" '+x.done+'>✓ Erledigt</button>':'')+(!A.test(x.k)&&!C.test(x.k)?'<button type="button" class="btn" style="margin-top:10px!important" data-act="snz" data-k="'+x.k+'" data-n="'+esc(x.n)+'">⏰ Später erinnern</button>':'')+'<div class="hn3">'+(x.more||'')+(x.open&&!x.full?'<button type="button" class="lnk" '+x.open+'>Ansehen</button>':'')+'</div></div>'+(x.full?'<div class="card kc open hfull"><p class="hft">Einzeln auswählen und notieren</p>'+x.full()+'</div>':''):'')+'</div>'};
   var grp=function(k,ti,l){if(!l.length)return '';window._hAll=window._hAll||{};var all=window._hAll[k]||l.length<=6,sh=all?l:l.slice(0,5);
     if(!all&&op&&!sh.some(function(x){return x.k===op})&&l.some(function(x){return x.k===op}))sh=sh.concat(l.filter(function(x){return x.k===op}));
     return '<h3 class="hnd">'+ti+' <em>'+l.length+'</em></h3><div class="hnl">'+sh.map(row).join('')+(l.length>6?'<button type="button" class="hna" data-act="hnall" data-k="'+k+'">'+(all?'Weniger anzeigen':'Alle '+l.length+' anzeigen')+'</button>':'')+'</div>'};
   var ty=function(re){return o.filter(function(x){return re.test(x.k)&&!/^t/.test(x.k)})},A=/^[rp]/,C=/^(a|k|onb)/;
   var t=today(),td=(S.todos||[]).filter(function(x){return x.day<=t&&!tdGiven(x)&&(x.done?x.doneAt===t:!hid('t'+x.id+':'+t))});
-  var ss=starStat(),tl='<h3 class="hnd hst"><span>To-Dos <em>'+td.filter(function(x){return !x.done}).length+'</em></span><button type="button" data-act="starinfo" aria-label="Tagesstern">'+starSvg(ss.s/TODO_STD.length,20)+' '+ss.s+' von '+TODO_STD.length+'</button></h3><div class="hnl">'+td.map(tdRow).join('')+'<button type="button" class="hna" data-act="gotodo">+ Neues To-Do</button></div>';
-  return '<div class="hq">'+grp('s','Schreiben und nachfragen',o.filter(function(x){return !A.test(x.k)&&!C.test(x.k)&&!/^t/.test(x.k)}))+grp('v','Koffer und Pröbchen verschicken',ty(A))+grp('e','Erinnerungen',ty(C))+tl+'</div>'}
+  var ss=starStat(),wmR=o.filter(function(x){return /^w/.test(x.k)}),tl='<h3 class="hnd hst"><span>To-Dos <em>'+(td.filter(function(x){return !x.done}).length+wmR.length)+'</em></span><button type="button" data-act="starinfo" aria-label="Tagesstern">'+starSvg(ss.s/TODO_STD.length,20)+' '+ss.s+' von '+TODO_STD.length+'</button></h3><div class="hnl">'+wmR.map(row).join('')+td.map(tdRow).join('')+'<button type="button" class="hna" data-act="gotodo">+ Neues To-Do</button></div>';
+  return '<div class="hq">'+grp('s','Schreiben und nachfragen',o.filter(function(x){return !A.test(x.k)&&!C.test(x.k)&&!/^[tw]/.test(x.k)}))+grp('v','Koffer und Pröbchen verschicken',ty(A))+grp('e','Erinnerungen',ty(C))+tl+'</div>'}
 (function(){var st=document.createElement('style');st.textContent='#main .hn{background:#fff;border:2px solid #2F3137;border-radius:20px;padding:16px 18px 14px;margin:8px 0 28px}.hne{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted)}.hne b{font-weight:600}#main .hn h2{margin:8px 0 2px!important;font-size:25px!important;font-weight:800;line-height:1.2;overflow-wrap:anywhere;cursor:pointer}#main .hn p{margin:0 0 14px;font-size:16px;line-height:1.35;overflow-wrap:anywhere}.hnb{display:grid;gap:10px;margin-bottom:10px}#main .hn .btn{width:100%;min-height:50px!important;margin:0!important;font-size:16.5px!important;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}#main .hn .hn2{display:flex;gap:10px}#main .hn .hn2 .btn{flex:1;min-height:46px!important;font-size:15.5px!important}#main .hn a.btn.wago2{background:#128C4B!important;border-color:#0E7A40!important;color:#fff!important;text-shadow:none}.hn3{display:flex;justify-content:space-around;gap:10px;margin-top:10px}.hn3 .lnk{font-size:14px;padding:8px 4px}#main .hnd{margin:0 2px 8px;font-size:17px}#main .hnl{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:0 0 28px}.hnl .hrb,.hnl .hna{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;background:none;border:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}.hnl>*+*{border-top:1px solid #ECECEF!important}.hnl .on{background:#FAFAFB}.hnd em{font-style:normal;font-weight:600;font-size:14px;color:var(--muted);margin-left:4px}.hq{margin-top:10px}.hro{padding:2px 14px 12px}#main .hro .btn{width:100%;min-height:48px!important;margin:0!important;font-size:16px!important;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}#main .hro a.btn.wago2{background:#128C4B!important;border-color:#0E7A40!important;color:#fff!important;text-shadow:none}.hrt{display:flex;align-items:center}.hrt .hrb{padding-left:10px}.hck{flex:none;width:26px;height:26px;margin-left:14px;border:2px solid #55565C;border-radius:8px;background:#fff;font-size:15px;font-weight:800;line-height:1;padding:0;color:#fff;cursor:pointer}.hd1 .hck{background:#34353B;border-color:#34353B}.hd1 .hrb b{text-decoration:line-through;color:var(--muted);font-weight:500}#main .hnl .hrt b,#main .hnl .on b{white-space:normal}#main .hnl .on small{white-space:normal}.hst{display:flex;align-items:center;justify-content:space-between}.hst button{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 11px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer}#main .hgs>details.hg>summary>span{white-space:normal;line-height:1.25}.hnl span{flex:1;min-width:0}.hnl b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hnl small{display:block;font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hnl i{font-style:normal;font-size:20px;color:var(--muted)}#main .hnl .hna{justify-content:center;font-weight:700;font-size:15px}';document.head.appendChild(st)})();
 function vHeute(){
   brInit();brFix();
@@ -2167,7 +2207,7 @@ function xIdx(){
   _xc={j:lastJson,s:S,m:m};return m}
 function xParts(c,k){
   var m=xIdx(),q=nkey(c.name),one=!m.c[q]||m.c[q].length===1,a=[],nl=function(t){return String(t||'').replace(/==/g,'').replace(/\s*\n+\s*/g,' ').trim()},sp=function(l){return noteVal(c,l).split(' | ')};
-  if(k==='bem'){a=a.concat(sp('Nachfassen'),sp('VIP-Gruppe'));if(c.warm&&c.warm.say)a.push('Aufwärmen: '+nl(c.warm.say));(c.gh||[]).forEach(function(g){a.push('Ghosting-Text verschickt '+short(g.d))});
+  if(k==='bem'){a=a.concat(sp('Nachfassen'),sp('VIP-Gruppe'));if(c.warm)a.push(c.warm.say?'Aufwärmen: '+nl(c.warm.say):'Wird gerade aufgewärmt');(c.gh||[]).forEach(function(g){a.push('Ghosting-Text verschickt '+short(g.d))});
     if(one){(m.n[q]||[]).forEach(function(x){a.push(nl(x.t))});(m.t[q]||[]).forEach(function(x){a.push(nl(x.note));Object.keys(x.notes||{}).forEach(function(y){a.push(nl(x.notes[y]))})})}}
   if(k==='biz'){a=a.concat(sp('Business-Info'),sp('Beratertätigkeit'));if(one)(m.w[q]||[]).forEach(function(x){a.push(nwSum(x));a.push(nl(x.why))})}
   if(k==='pro')(m.p[q]||[]).forEach(function(x){if(x.cid?x.cid===c.id:one)a.push('Pröbchen angefragt'+(x.sort?': '+nl(x.sort):'')+(x.fromNote?' ('+nl(x.fromNote)+')':''))});
@@ -2202,7 +2242,7 @@ function cellVal0(c,k){
     return ps.join(' | ');
   }
   if(k==='pro'){
-    var pp=[];if(v)pp.push(v);if(c.mk&&c.mk.pf&&v.indexOf('Angeboten fürs Folgen')<0)pp.push('Angeboten fürs Folgen');
+    var pp=[];if(v)pp.push(v);if(c.mk&&c.mk.pf&&v.indexOf('Angeboten fürs Folgen')<0)pp.push('Angeboten fürs Folgen');if(c.mk&&c.mk.po&&!/pröbchen angeboten/i.test(v))pp.push('Pröbchen angeboten');
     (c.probes||[]).forEach(function(p){
       if(p.fromList&&p.sort&&v&&v.indexOf(p.sort)>=0)return;
       pp.push('verschickt'+(p.date?' '+short(p.date):'')+(p.sort?': '+p.sort:'')+(p.got?' · angekommen '+short(p.got):'')+(p.from?' · über '+p.from:'')+(p.fromNote?' ('+p.fromNote+')':'')+(p.fromList?'':(p.fb?' · Feedback erhalten '+short(p.fb)+(p.fbText?': '+String(p.fbText).replace(/\s+/g,' ').trim():''):' · Feedback offen')));
@@ -2281,8 +2321,8 @@ function openCell(id,k){
     if($('#cc_v').value.trim()!==v.trim()){$('#cc_save').click();return}
     save();closeSheet();render();toast(b.dataset.mk?'Feld markiert':'Farbe entfernt')});
   $('#cc_save').addEventListener('click',function(){
-    var nv=$('#cc_v').value.trim();
-    if(k==='phone')c.phone=nv;else{var nv0=noteVal(c,'Koffer');if(/^(bem|biz|pro|kat)$/.test(k)){c.manx=c.manx||{};c.manx[k]=xParts(c,k).map(noTime)}if(k==='kat')c.source=nv;else{if(k!=='bem'&&NOTE_LABEL[k]){if(!c.man)c.man={};c.man[k]=autoParts(c,k)}setNoteVal(c,k,nv);if(k==='koffer'&&c.kHad&&c.kHad===nv0)c.kHad=nv}}
+    var nv=$('#cc_v').value.trim();if(k==='bem')nv=nv.replace(/(^| · )Wird gerade aufgewärmt(?= · |$)/g,'').replace(/^ · /,'').trim();
+    if(k==='phone')c.phone=nv;else{var nv0=noteVal(c,'Koffer');if(/^(bem|biz|pro|kat)$/.test(k)){c.manx=c.manx||{};c.manx[k]=xParts(c,k).map(noTime).filter(function(p){return p!=='Wird gerade aufgewärmt'})}if(k==='kat')c.source=nv;else{if(k!=='bem'&&NOTE_LABEL[k]){if(!c.man)c.man={};c.man[k]=autoParts(c,k)}setNoteVal(c,k,nv);if(k==='koffer'&&c.kHad&&c.kHad===nv0)c.kHad=nv}}
     save();closeSheet();render();toast('Gespeichert');
   });
 }
@@ -2378,7 +2418,7 @@ function nlFlags(c){
 function nlOnlyPhone(c){
   if(c.row||!c.phone)return false;
   if((c.biz&&c.biz.say)||(c.tests&&c.tests.length)||(c.warm&&c.warm.say)||xParts(c,'bem').length||xParts(c,'pro').length)return false;
-  if((c.note||'').trim()||c.source||c.insta||c.fb||c.kHad||c.address||c.vip||c.vipNo||(c.mk&&(c.mk.t||c.mk.pf)))return false;
+  if((c.note||'').trim()||c.source||c.insta||c.fb||c.kHad||c.address||c.vip||c.vipNo||(c.mk&&(c.mk.t||c.mk.pf||c.mk.po)))return false;
   if((c.orders&&c.orders.length)||(c.probes&&c.probes.length)||(c.biz&&c.biz.state)||(c.log&&c.log.length))return false;
   if(personKoffer(c).length)return false;
   if(S.team&&S.team.some(function(t){return nkey(t.name)===nkey(c.name)}))return false;
@@ -2482,19 +2522,36 @@ function wmCard(c){var w=c.warm,due=w.next<=today(),ig=wmIg(c);
     '<div class="actions" style="margin:10px 0 0"><button class="btn small primary" data-act="wmdone" data-id="'+c.id+'">✓ Geschrieben</button>'+
     (c.phone?'<a class="btn small wa" target="_blank" rel="noopener" href="'+esc(waUrl(c.phone,''))+'">WhatsApp</a>':'')+(ig?'<a class="btn small" target="_blank" rel="noopener" href="'+esc(ig)+'">Instagram</a>':'')+
     (due?'<button class="btn small" data-act="wmlater" data-id="'+c.id+'">Morgen</button>':'')+'<button class="btn small" data-act="wmed" data-id="'+c.id+'">Ändern</button></div></article>'}
-function wmCards(){return wmDue().map(wmCard).join('')}
+/* Aufwärmen als schlanke Liste: Name, woher man sie kennt, wann. Knöpfe erst nach dem Antippen */
+var wmO='';
+function wmSrc(c){return String(c.source||'').split(' | ')[0].trim()||(c.insta?'Instagram: '+String(c.insta).replace(/^@/,''):c.fb?'Facebook: '+c.fb:'')}
+function dm(d){return d.slice(8)+'.'+d.slice(5,7)+'.'}
+/* Schlanke Zeile für alle Listen in Networken: Name, woher, Stand. Name öffnet den Kontakt, Pfeil klappt auf */
+function slRow(c,st,right,hot,body,btns,links,warm){var on=wmO===c.id,src=wmSrc(c),bz=warm?'':(c.biz&&c.biz.say)||String(noteVal(c,'Business')||'').trim(),cl=' style="white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:var(--ink)"',a='data-id="'+c.id+'"',bem=cellVal0(c,'bem');
+  return '<div class="hr1'+(on?' on':'')+'"><button type="button" class="hrb wmr" data-act="wmopen" '+a+' aria-expanded="'+on+'"><span><b>'+esc(c.name)+'</b>'+(warm?'<small>'+(src?'Kenne ich über: '+esc(src):'Noch nicht eingetragen, woher')+'</small>':on?'':(bz?'<small'+cl+'>💼 '+esc(bz)+'</small>':'')+(bem?'<small'+cl+'>📝 '+esc(bem)+'</small>':'')+(bz||bem?'':'<small>Noch keine Bemerkung</small>'))+(st?'<small>'+esc(st)+'</small>':'')+'</span><em style="font-style:normal;font-size:14px;white-space:nowrap;'+(hot?'font-weight:700;color:var(--gold-ink)':'color:var(--muted)')+'">'+right+'</em><i>'+(on?'▴':'▾')+'</i></button>'+
+    (on?'<div class="hro">'+body+(bem?'<p style="margin:0 0 8px;font-size:15px">📝 '+esc(bem)+'</p>':'')+'<div class="hnb">'+btns+'<button type="button" class="btn" data-act="edit" '+a+'>Kontakt öffnen</button></div><div class="hn3">'+links+'</div></div>':'')+'</div>'}
+function wmRow(c){var w=c.warm,n=diff(today(),w.next),ig=wmIg(c),a='data-id="'+c.id+'"';
+  return slRow(c,w.say?'💬 '+w.say:'',n<0?'seit '+dm(w.next):n===0?'heute':n===1?'morgen':dm(w.next),n<=0,
+    '<p class="meta" style="margin:0 0 8px">'+(w.last?'Zuletzt geschrieben: '+short(w.last):'Noch keine Nachricht')+' · '+wmEvery(w.every)+'</p>',
+    (c.phone?'<a class="btn wago2" target="_blank" rel="noopener" href="'+esc(waUrl(c.phone,''))+'">WhatsApp öffnen</a>':ig?'<a class="btn" target="_blank" rel="noopener" href="'+esc(ig)+'">Instagram öffnen</a>':'')+'<button type="button" class="btn primary" data-act="wmdone" '+a+'>✓ Habe geschrieben</button>',
+    (n<=0?'<button type="button" class="lnk" data-act="wmlater" '+a+'>Morgen erinnern</button>':'')+'<button type="button" class="lnk" data-act="wmed" '+a+'>Erinnerung ändern</button>',1)}
+function slGrp(t,r){return r.length?(t?'<h3 class="hnd" style="margin:14px 2px 8px;font-size:17px">'+t+' <em style="font-style:normal;color:var(--muted)">'+r.length+'</em></h3>':'')+'<div class="hnl" style="margin-bottom:18px">'+r.join('')+'</div>':''}
+function wmList(l){return l.length?'<div class="hnl" style="margin-bottom:18px">'+l.map(wmRow).join('')+'</div>':''}
+function wmGroups(l){var t=today(),d=l.filter(function(c){return c.warm.next<=t}),r=l.filter(function(c){return c.warm.next>t}),h=function(x,n){return '<h3 class="hnd" style="margin:14px 2px 8px;font-size:17px">'+x+' <em style="font-style:normal;color:var(--muted)">'+n+'</em></h3>'};
+  return (d.length?h('Heute dran',d.length)+wmList(d):'')+(r.length?h('Kommt später',r.length)+wmList(r):'')}
+function wmCards(){return wmList(wmDue())}
 function wmDone(id){var c=byId(id);if(!c||!c.warm)return;var w=c.warm;w.last=today();w.n=(+w.n||0)+1;w.next=addDays(today(),+w.every||3);c.log=c.log||[];c.log.unshift({d:today(),k:'follow',t:'Aufwärmen: Nachricht geschrieben'});save();render();toast('Super! Nächste Erinnerung: '+short(w.next))}
 function openWarm(id){
-  var c=id?byId(id):null,pick=c,w=(c&&c.warm)||{every:3,next:today(),say:''},ev=+w.every||3;if(id&&!c)return;
+  var c=id?byId(id):null,pick=c,w=(c&&c.warm)||{every:3,next:addDays(today(),3),say:''},ev=+w.every||3;if(id&&!c)return;
   openSheet(head(c?'Aufwärmen: '+esc(c.name):'Person zum Aufwärmen')+
     (c?'':'<label class="field"><span>Name</span><input type="text" id="wm_n" autocomplete="off" placeholder="Name eintippen, dann unten antippen"></label><div id="wm_r" style="margin:-6px 0 12px"></div>')+
     '<label class="field"><span>Instagram-Name (freiwillig)</span><input type="text" id="wm_i" autocomplete="off" autocapitalize="off" value="'+esc(c?c.insta||'':'')+'"></label>'+
     '<label class="field"><span>Handynummer (freiwillig)</span><input type="tel" id="wm_p" autocomplete="off" value="'+esc(c?c.phone||'':'')+'"></label>'+
-    '<p class="eyebrow">Wie oft möchtest du erinnert werden?</p><div class="chips" id="wm_e" style="margin-bottom:14px">'+WMD.map(function(x){return '<button type="button" class="chip'+(x[0]===ev?' on':'')+'" data-e="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
+    '<p class="eyebrow">Wann wieder erinnern?</p><div class="chips" id="wm_e" style="margin-bottom:14px">'+WMD.map(function(x){return '<button type="button" class="chip'+(x[0]===ev?' on':'')+'" data-e="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
     '<label class="field"><span>Nächste Nachricht am</span><input type="date" id="wm_d" value="'+esc(w.next||today())+'"></label>'+
     '<label class="field"><span>Notiz (worüber habt ihr geschrieben?)</span><textarea id="wm_t" style="min-height:70px" placeholder="z. B. hat einen Hund, war im Urlaub">'+esc(w.say||'')+'</textarea></label>'+
     '<div class="actions" style="margin:0"><button class="btn primary" id="wm_ok">Speichern</button>'+(c&&c.warm?'<button class="btn" id="wm_x">Nicht mehr aufwärmen</button>':'')+'</div>'+(c&&c.warm?'<p class="hint" style="margin-top:8px">Die Person bleibt in deinen Kontakten, nur die Erinnerungen hören auf.</p>':''));
-  $('#wm_e').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;ev=+b.dataset.e;Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});if(c&&c.warm&&w.last){var nd=addDays(w.last,ev);$('#wm_d').value=nd<today()?today():nd}});
+  $('#wm_e').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;ev=+b.dataset.e;Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});$('#wm_d').value=addDays(today(),ev)});
   if(!c){$('#wm_n').addEventListener('input',function(){pick=null;var q=ntok(this.value),bx=$('#wm_r');if(!q.length){bx.innerHTML='';return}var qk=nlKey(this.value);
       var wh=nmHits(q,false);S.contacts.forEach(function(z){if(wh.indexOf(z)<0&&z.insta&&nlHit({name:'',insta:z.insta},qk)>=0)wh.push(z)});
       bx.innerHTML=nmCount(wh.length)+wh.map(function(z){return '<button type="button" class="btn small block" style="justify-content:space-between;margin-bottom:6px" data-c="'+z.id+'"><span>'+esc(z.name)+'</span><span class="hint">'+(z.warm?'schon dabei':esc(z.insta||z.phone||''))+'</span></button>'}).join('')||'<p class="hint">Kein Treffer. Beim Speichern wird ein neuer Kontakt angelegt.</p>'});
@@ -2515,23 +2572,25 @@ function vNwk(){
   $('#top').innerHTML='<h1>Networken</h1><p>Wer könnte in dein Team passen?</p>';
   var tl=function(v,k,t){return '<button type="button" class="tile'+(nwkV===v?' on':'')+'" data-act="nwkv" data-v="'+v+'" style="min-height:64px;padding:8px 4px"><b style="font-size:24px">'+k+'</b><small>'+t+'</small></button>'};
   var ba=brAll(),bd=ba.filter(function(c){var d=brDate(c);return d&&d<=today()}).length;
-  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px">'+tl('warm','🔥 '+wa,'Aufwärmen'+(wd?' · '+wd+' heute dran':''))+tl('bw','💼 '+ba.length,'Aufwärmen Business'+(bd?' · '+bd+' heute dran':''))+tl('pot',p,'Potenzielle Teampartner')+tl('nein',n,'Nein-Liste')+'</div>'+
+  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px">'+tl('warm','🔥 '+wa,'Aufwärmen')+tl('bw','💼 '+ba.length,'Aufwärmen Business'+(bd?' · '+bd+' heute dran':''))+tl('pot',p,'Potenzielle Teampartner')+tl('nein',n,'Nein-Liste')+'</div>'+
     '<button class="btn primary block" style="margin:0 0 10px" data-act="'+(nwkV==='warm'?'wmnew':'nwknew')+'">'+(nwkV==='warm'?'+ Person zum Aufwärmen':'+ Person eintragen')+'</button>'+(nwkV==='nein'&&n?'<button class="btn block" style="margin:0 0 10px" data-act="nwkmsg">✉️ Nein-Liste noch einmal anschreiben</button>':'')+
     '<label class="field" style="margin-bottom:10px"><span style="display:none">Suchen</span><input type="search" id="nk_q" value="'+esc(nwkQ)+'" placeholder="Name suchen"></label><div id="nk_l"></div>';
 }
 function fillNwk(){
   if(nwkV==='bw'){var bq=nwkQ.trim().toLowerCase(),bl=brAll().filter(function(c){return !bq||c.name.toLowerCase().indexOf(bq)>=0||nmScore(ntok(bq),ntok(c.name))>=0});
-    $('#nk_l').innerHTML=bl.length?bl.map(brCard).join(''):'<div class="empty">'+(bq?'Niemand gefunden.':'Noch niemand da. Wer beim Business „Interesse“ oder „Vielleicht“ hat und noch kein Teampartner ist, steht automatisch hier.')+'</div>';return}
+    var bdu=bl.filter(function(c){var d=brDate(c);return d&&d<=today()}),bre=bl.filter(function(c){return bdu.indexOf(c)<0});$('#nk_l').innerHTML=bl.length?slGrp('Heute dran',bdu.map(brCard))+slGrp('Kommt später',bre.map(brCard)):'<div class="empty">'+(bq?'Niemand gefunden.':'Noch niemand da. Wer beim Business „Interesse“ oder „Vielleicht“ hat und noch kein Teampartner ist, steht automatisch hier.')+'</div>';return}
   if(nwkV==='warm'){var wq=nlKey(nwkQ),wl=wmAll().filter(function(c){return !wq||nlHit({name:c.name,insta:c.insta},wq)>=0});
-    $('#nk_l').innerHTML=wl.length?wl.map(wmCard).join(''):'<div class="empty">'+(wq?'Niemand gefunden.':'Noch niemand eingetragen. Tippe oben auf „Person zum Aufwärmen“. Die App erinnert dich dann auf „Heute“, wieder zu schreiben.')+'</div>';return}
+    $('#nk_l').innerHTML=wl.length?wmGroups(wl):'<div class="empty">'+(wq?'Niemand gefunden.':'Noch niemand eingetragen. Tippe oben auf „Person zum Aufwärmen“. Die App erinnert dich dann auf „Heute“, wieder zu schreiben.')+'</div>';return}
   var q=nwkQ.trim().toLowerCase(),no=nwkV==='nein',ord={ja:0,vielleicht:1,offen:2,berater:3,'':4};
   var l=nwkAll(nwkV).filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0||nmScore(ntok(q),ntok(c.name))>=0});
   l.sort(no?function(a,b){return String(b.biz.date||'').localeCompare(String(a.biz.date||''))||a.name.localeCompare(b.name)}:function(a,b){return ord[(a.biz&&a.biz.state)||'']-ord[(b.biz&&b.biz.state)||'']||byNext(a,b)});
-  $('#nk_l').innerHTML=l.length?l.map(function(c){
+  $('#nk_l').innerHTML=l.length?slGrp('',l.map(function(c){
     var z=c.biz||{},d=c.next?dueInfo(c):null,say=z.say||String(noteVal(c,'Business')||'').trim();
-    return '<article class="card" style="padding:12px 14px"><div class="row"><button class="name" data-act="nwked" data-id="'+c.id+'">'+esc(c.name)+'</button><div class="badges"><span class="badge">'+(no?(z.never?'Nicht mehr fragen':z.date?'Nein am '+short(z.date):'Nein'):nwkLbl(z.state))+'</span></div></div>'+
-      (say?'<p class="meta clamp" style="margin:4px 0 0">'+esc(say)+'</p>':'')+(no&&z.re?'<p class="meta" style="margin:4px 0 0">✓ Noch einmal angeschrieben am '+short(z.re)+'</p>':'')+(d?'<p class="meta" style="margin:4px 0 0"><span class="due '+d.k+'">'+d.t+'</span></p>':'')+
-      '<div class="actions" style="margin:10px 0 0">'+(no?'<button class="btn small" data-act="nwkback" data-id="'+c.id+'">Doch wieder möglich</button>':'')+'<button class="btn small" data-act="nwked" data-id="'+c.id+'">Ändern</button>'+(no?'':'<button class="btn small" data-act="nwkno" data-id="'+c.id+'">Hat Nein gesagt</button>')+'</div><p style="margin:8px 0 0;text-align:right"><button type="button" class="lnk bad" style="font-size:12.5px;padding:4px 0 4px 16px" data-act="nwkdel" data-id="'+c.id+'">Löschen</button></p></article>'}).join(''):
+    var a0='data-id="'+c.id+'"';
+    return slRow(c,no?(z.never?'Nicht mehr fragen':''):nwkLbl(z.state),no?(z.date?'Nein '+dm(z.date):'Nein'):c.next?(c.next<today()?'seit '+dm(c.next):c.next===today()?'heute':dm(c.next)):'',!no&&c.next&&c.next<=today(),
+      (say?'<p style="margin:0 0 6px;font-size:15px">💼 '+esc(say)+'</p>':'')+(no&&z.re?'<p class="meta" style="margin:0 0 6px">✓ Noch einmal angeschrieben am '+short(z.re)+'</p>':''),
+      (c.phone?'<a class="btn wago2" target="_blank" rel="noopener" href="'+esc(waUrl(c.phone,''))+'">WhatsApp öffnen</a>':''),
+      (no?'<button type="button" class="lnk" data-act="nwkback" '+a0+'>Doch wieder möglich</button>':'<button type="button" class="lnk" data-act="nwkno" '+a0+'>Hat Nein gesagt</button>')+'<button type="button" class="lnk" data-act="nwked" '+a0+'>Ändern</button><button type="button" class="lnk bad" data-act="nwkdel" '+a0+'>Löschen</button>')})):
     '<div class="empty">'+(q?'Niemand gefunden.':no?'Noch niemand auf der Nein-Liste.':'Noch niemand eingetragen. Tippe oben auf „Person eintragen“.')+'</div>';
 }
 var NWNO='Huhu {Name} 🥰, wir hatten ja vor einiger Zeit über mein Business gesprochen und damals hat es für dich nicht gepasst. Das war auch völlig in Ordnung 😊. Ich wollte nur ganz lieb nachfragen, ob sich bei dir inzwischen etwas verändert hat und du vielleicht doch Lust hast, es dir noch einmal anzuschauen? Wenn nicht, ist das auch völlig okay 💛\n\nLiebe Grüße\n{Ich}',nwkM=3;
@@ -2884,6 +2943,7 @@ function vTodo(){
   out+=starCard();
   out+='<div class="card"><h2 style="margin:0 0 4px;font-size:16px">Heute</h2>'+(todayList.length?'<ol class="steps" style="border-top:0">'+todayList.map(li).join('')+'</ol>':'<p class="meta">Noch nichts eingetragen.</p>')+'</div>';
   if(olderList.length)out+='<div class="card"><h2 style="margin:0 0 4px;font-size:16px">Noch offen von früher</h2><ol class="steps" style="border-top:0">'+olderList.map(function(x){return li(x).replace('</span>','<small style="display:block;font-size:12.5px;color:var(--muted)">vom '+short(x.day)+'</small></span>')}).join('')+'</ol></div>';
+  var wmT=wmCards();if(wmT)out+='<h2 style="margin:14px 0 8px;font-size:16px">🔥 Aufwärmen: wieder Kontakt aufnehmen</h2>'+wmT;
   var have={};openNow.concat(older).forEach(function(x){have[x.t]=1});
   var std=TODO_STD.filter(function(x){return !have[x]});
   out+='<div class="card"><h2 style="margin:0 0 4px;font-size:16px">Täglich</h2><p class="meta" style="margin:0 0 8px">Tippen, um es zu deinen To-Dos hinzuzufügen. Dazu suchst du dir jeden Tag 2 eigene Aufgaben unten bei „Weitere Aufgaben“ aus – für das Extra-Sternchen.</p><div class="chips">'+(std.length?std.map(function(x){return '<button type="button" class="chip" data-act="tdidea" data-s="1" data-i="'+TODO_STD.indexOf(x)+'">+ '+esc(x)+'</button>'}).join(''):'<span class="meta">Heute schon alles eingetragen.</span>')+'</div></div>';
@@ -4452,7 +4512,41 @@ document.addEventListener('touchend',function(e){
 },{passive:true});
 
 /* ---------- Sheets ---------- */
-function openSheet(html){$('#sheet').innerHTML=html;$('#overlay').hidden=false;$('#sheet').scrollTop=0}
+/* Überall, wo ein neuer Name eingegeben wird: gleiche Auswahl wie beim neuen Kontakt */
+var XTF={l_name:['l_save','kof'],r_name:['r_save','kof'],pn_name:['pn_save',''],ps_name:['ps_save',''],ta_name:['ta_save','pot biz'],tp_name:['tp_save','pot biz'],wm_n:['wm_ok','warm'],nk_n:['nk_ok','pot biz']};
+function xtAdd(){Object.keys(XTF).forEach(function(k){var n=document.querySelector('#sheet #'+k),ok=document.querySelector('#sheet #'+XTF[k][0]);if(!n||!ok||n.value.trim())return;xtBox(n,ok,XTF[k][1].split(' '))})}
+function xtBox(n,ok,skip){
+  if($('#pn_phone'))skip=skip.concat(['pot','biz']);
+  var v={every:3,next:addDays(today(),3),kof:'-'},box=document.createElement('div');box.id='xt';box.style.cssText='margin:4px 0 14px;padding:12px;border:1px solid var(--gold-line);border-radius:12px;background:var(--surface)';
+  var L=[['warm','🔥 Kontakt wird gerade aufgewärmt'],['po','🧴 Pröbchen angeboten'],['kof','🧳 Möchte einen Koffer'],['had','Koffer schon gehabt'],['pot','Potenzieller Teampartner'],['k','Chogan-Kundin'],['vip','In der VIP-Gruppe']].filter(function(x){return skip.indexOf(x[0])<0});
+  function ch(a,o,on){return '<button type="button" class="chip'+(on?' on':'')+'" '+a+'="'+o[0]+'" aria-pressed="'+!!on+'">'+o[1]+'</button>'}
+  function draw(){var dt=box.querySelector('[data-xo]');if(dt)v.open=dt.open;['kat','bem','bbiz','bkof','bpro'].forEach(function(f){var e=box.querySelector('[data-xf="'+f+'"]');if(e)v[f]=e.value});
+    box.innerHTML='<p class="eyebrow" style="margin-top:0">Was trifft noch zu? (freiwillig)</p><div class="chips" style="flex-wrap:wrap;margin:0 0 10px">'+L.map(function(x){return ch('data-x',x,x[0]==='kof'?v.kof!=='-':v[x[0]])}).join('')+'</div>'+
+    (v.warm?'<p class="eyebrow">Wann wieder erinnern?</p><div class="chips" style="flex-wrap:wrap;margin:0 0 10px">'+WMD.map(function(x){return ch('data-xe',x,x[0]===v.every)}).join('')+'</div><label class="field"><span>Nächste Erinnerung am</span><input type="date" data-xd value="'+v.next+'"></label>':'')+
+    (v.kof!=='-'?'<p class="eyebrow">Welcher Koffer?</p><div class="chips" style="flex-wrap:wrap;margin:0 0 10px">'+[['','Duftkoffer']].concat(KART.map(function(k){return [k,k]})).map(function(x){return ch('data-xk',x,x[0]===v.kof)}).join('')+'</div>':'')+
+    (skip.indexOf('biz')<0?'<p class="eyebrow">Business: Interesse?</p><div class="chips" style="flex-wrap:wrap;margin:0 0 10px">'+BZQ.slice(0,3).map(function(x){return ch('data-xb',x,x[0]===v.biz)}).join('')+'</div>':'')+
+    '<label class="field"><span>Woher kenne ich die Person?</span><input type="text" data-xf="kat" autocomplete="off" value="'+esc(v.kat||'')+'"></label><details data-xo'+(v.open?' open':'')+'><summary style="cursor:pointer;font-weight:700">📝 Bemerkungen</summary>'+[['bem','Bemerkung privat'],['bbiz','Bemerkung Business'],['bkof','Bemerkung zu Koffer'],['bpro','Bemerkung zu Pröbchen']].map(function(x){return '<label class="field" style="margin:8px 0 0"><span>'+x[1]+'</span><input type="text" data-xf="'+x[0]+'" autocomplete="off" value="'+esc(v[x[0]]||'')+'"></label>'}).join('')+'</details>'}
+  box.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;e.preventDefault();e.stopPropagation();var d=b.dataset;
+    if(d.x==='kof')v.kof=v.kof==='-'?'':'-';else if(d.x)v[d.x]=!v[d.x];else if(d.xe){v.every=+d.xe;v.next=addDays(today(),v.every)}else if(d.xk!==undefined)v.kof=d.xk;else if(d.xb)v.biz=v.biz===d.xb?'':d.xb;draw()});
+  box.addEventListener('change',function(e){if(e.target.hasAttribute('data-xd')&&e.target.value)v.next=e.target.value});
+  draw();var par=ok.closest('.actions')||ok;par.parentNode.insertBefore(box,par);
+  ok.addEventListener('click',function(){draw();var nm=n.value.trim(),was={};S.contacts.forEach(function(c){was[c.id]=1});
+    if(!nm||!(v.warm||v.po||v.had||v.pot||v.k||v.vip||v.biz||v.kof!=='-'||(v.kat||'').trim()||(v.bem||'').trim()||(v.bbiz||'').trim()||(v.bkof||'').trim()||(v.bpro||'').trim()))return;
+    setTimeout(function(){if(box.isConnected)return;xtApply(nm,v,was)},0)},true)}
+function xtApply(nm,v,was){
+  var q=nkey(nm),c=S.contacts.filter(function(x){return !was[x.id]&&nkey(x.name)===q})[0]||contactByName(nm);
+  if(!c){c={id:uid(),name:nm,phone:'',type:'kontakt',vip:false,note:'',next:null,created:today(),log:[],probes:[]};S.contacts.push(c)}
+  c.mk=c.mk||{};c.log=c.log||[];
+  if(v.po)c.mk.po=1;if(v.k)c.mk.k=1;if(v.had){c.mk.f=1;if(!c.kHad)c.kHad='schon gehabt'}if(v.vip){c.vip=true;c.vipNo=false}
+  if(v.biz){if(!c.biz)c.biz={state:'',date:''};c.biz.state=v.biz;c.biz.date=today();c.mk.t=v.biz==='nein'?false:1;c.log.unshift({d:today(),k:'note',t:'Business: '+bizLbl(v.biz)})}
+  if(v.pot&&v.biz!=='nein')c.mk.t=1;
+  if(v.warm){c.warm=Object.assign({since:today(),last:'',n:0,say:''},c.warm||{},{every:v.every,next:v.next});c.priv=false;c.log.unshift({d:today(),k:'note',t:'Zum Aufwärmen eingetragen'})}
+  if(v.kof!=='-'){var r={id:uid(),name:c.name,cid:c.id,phone:c.phone||'',address:c.address||'',date:today(),note:'',way:'',contract:null};if(v.kof)r.art=v.kof;S.requests.push(r)}
+  var k=(v.kat||'').trim(),b=(v.bem||'').trim(),b0=cellVal0(c,'bem');if(k&&String(c.source||'').indexOf(k)<0)c.source=c.source?c.source+' | '+k:k;if(b&&b0.indexOf(b)<0)setNoteVal(c,'bem',b0?b0+' · '+b:b);
+  var bb=(v.bbiz||'').trim();if(bb){if(!c.biz)c.biz={state:'',date:''};c.biz.say=bizJoin(c.biz.say,bb);addNote(c,'biz',bb)}
+  if((v.bkof||'').trim())addNote(c,'koffer',v.bkof.trim());if((v.bpro||'').trim())addNote(c,'pro',v.bpro.trim());
+  save();render()}
+function openSheet(html){$('#sheet').innerHTML=html;$('#overlay').hidden=false;$('#sheet').scrollTop=0;try{xtAdd()}catch(e){}}
 
 /* Ort klein hinter dem Namen: eigenes Feld, sonst aus der Adresse (nach der Postleitzahl) */
 function ortAddr(a){var m,l='',re=/(?:^|[\s,-])\d{4,5}\s+([A-Za-zÄÖÜäöüß][^\n,;\d]*)/g;a=String(a||'');while((m=re.exec(a)))l=m[1];
@@ -4837,7 +4931,7 @@ function openResch(id){
   $('#rs_q').addEventListener('click',function(e){var b=e.target.closest('button[data-d]');if(!b)return;$('#rs_date').value=addDays(today(),+b.dataset.d);Array.prototype.forEach.call($('#rs_q').children,function(x){x.classList.toggle('on',x===b)})});
   $('#rs_save').addEventListener('click',function(){
     var d=$('#rs_date').value;if(!d){toast('Bitte ein Datum auswählen.');return}
-    c.next=d;c.why='';
+    c.next=d;c.why='';c.nxOwn=d;
     ['probes','tests'].forEach(function(f){var p=proLast(c,f);if(p&&!p.fb&&(p.re||(!p.asked&&!p.fromList&&d)))p.re=d});
     if(!c.log)c.log=[];c.log.unshift({d:today(),k:'note',t:'Termin verschoben auf '+short(d)});
     save();closeSheet();render();toast('Termin ist jetzt am '+short(d)+'.')});
@@ -4892,16 +4986,17 @@ function openFollow(id){
 var ewNew=null;
 function ewBind(c,id){
   var box=$('#e_wm'),old=null,h=id?c:{};ewNew=id?null:h;
-  function draw(){var w=h.warm;box.innerHTML='<button type="button" class="btn block'+(w?' primary':'')+'" id="e_wmb" aria-pressed="'+!!w+'">🔥 Aufwärmen'+(w?' ✓':'')+'</button>'+
-    (w?'<p class="hint" style="margin:8px 0 6px">Steht bei „Networken“ unter „Aufwärmen“. Nächste Erinnerung: <b>'+(w.next<=today()?'heute':short(w.next))+'</b>. Nochmal tippen nimmt die Person wieder raus.</p><div class="chips">'+WMD.map(function(x){return '<button type="button" class="chip'+(x[0]===+w.every?' on':'')+'" data-e="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>':
-      '<p class="hint" style="margin:6px 0 0">Antippen, dann erinnert dich die App, regelmäßig zu schreiben.</p>')}
+  function draw(){var w=h.warm;box.innerHTML='<button type="button" class="btn block'+(w?' primary':'')+'" id="e_wmb" aria-pressed="'+!!w+'">🔥 Kontakt wird gerade aufgewärmt'+(w?' ✓':'')+'</button>'+
+    (w?'<p class="eyebrow" style="margin-top:12px">Wann wieder erinnern?</p><div class="chips" style="flex-wrap:wrap;margin:0 0 10px">'+WMD.map(function(x){return '<button type="button" class="chip'+(x[0]===+w.every?' on':'')+'" data-e="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><label class="field"><span>Nächste Erinnerung am</span><input type="date" id="e_wmd" value="'+esc(w.next)+'"></label><p class="hint" style="margin:0">Steht automatisch bei „Aufwärmen“ und an dem Tag bei deinen To-Dos. Nochmal oben tippen nimmt die Person wieder raus.</p>':
+      '<p class="hint" style="margin:6px 0 0">Antippen, dann steht die Person automatisch bei „Aufwärmen“ und du kannst auswählen, wann du erinnert wirst.</p>')}
+  box.addEventListener('change',function(e){if(e.target.id==='e_wmd'&&h.warm&&e.target.value){h.warm.next=e.target.value;keep('Erinnerung am '+short(h.warm.next))}});
   function keep(t){draw();if(id){save();render();toast(t)}}
   function log(t){if(id){c.log=c.log||[];c.log.unshift({d:today(),k:'note',t:t})}}
   box.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
     if(b.id==='e_wmb'){
       if(h.warm){old=h.warm;delete h.warm;log('Aufwärmen beendet');keep('Aus „Aufwärmen“ raus. Der Kontakt bleibt.')}
-      else{h.warm=old||{since:today(),last:'',n:0,every:3,next:today(),say:''};if(id&&c.priv){c.priv=false;if($('#e_priv'))$('#e_priv').checked=false}log('Zum Aufwärmen eingetragen');keep('Steht jetzt bei „Aufwärmen“')}
-    }else if(b.dataset.e&&h.warm){h.warm.every=+b.dataset.e;if(h.warm.last){var nd=addDays(h.warm.last,h.warm.every);h.warm.next=nd<today()?today():nd}keep('Erinnerung: '+wmEvery(h.warm.every))}});
+      else{h.warm=old||{since:today(),last:'',n:0,every:3,next:addDays(today(),3),say:''};if(id&&c.priv){c.priv=false;if($('#e_priv'))$('#e_priv').checked=false}log('Zum Aufwärmen eingetragen');keep('Steht jetzt bei „Aufwärmen“')}
+    }else if(b.dataset.e&&h.warm){h.warm.every=+b.dataset.e;h.warm.next=addDays(today(),h.warm.every);keep('Erinnerung: '+wmEvery(h.warm.every))}});
   draw()}
 /* Business-Antwort: Interesse oder nicht, mit Notiz */
 var BZQ=[['ja','👍 Interesse'],['vielleicht','🤔 Vielleicht'],['nein','👎 Kein Interesse'],['offen','⏳ Antwort offen']];
@@ -4920,11 +5015,11 @@ function brInit(){if(S.br1===1)return;S.br1=1;var t=today(),n=0;S.contacts.filte
   var d=brDate(c);if(!d||d<=t){brSet(c,addDays(t,Math.floor(n/2)));n++}});save()}
 /* Reiter „Aufwärmen Business“ in Networken: alle mit Interesse oder Vielleicht, die noch kein Teampartner sind */
 function brAll(){return S.contacts.filter(brOn).sort(function(a,b){return String(brDate(a)||'9999').localeCompare(String(brDate(b)||'9999'))||a.name.localeCompare(b.name)})}
-function brCard(c){var z=c.biz,d=brDate(c),due=d&&d<=today(),i=' data-id="'+c.id+'"',inf=bziTxt(z),say=z.say||String(noteVal(c,'Business')||'').trim();
-  return '<article class="card" style="padding:12px 14px"><div class="row"><button class="name" data-act="edit"'+i+'>'+esc(c.name)+'</button><div class="badges"><span class="badge">💼 '+bizLbl(z.state)+'</span></div></div>'+
-    '<p class="meta" style="margin:4px 0 0">'+(d?'<span class="due '+(d<today()?'over':due?'today':'')+'">'+(due?'Heute dran':'Wieder dran am '+short(d))+'</span>':'Noch kein Termin')+(z.date?' · gefragt '+short(z.date):'')+'</p>'+
-    (due?'<p class="meta" style="margin:4px 0 0;color:var(--ink)">💬 Komme über einen Vorwand wieder ins Gespräch, erst mal ganz privat.</p>':'')+(inf.length?'<p class="meta" style="margin:4px 0 0">'+inf.map(esc).join(' · ')+'</p>':'')+(say?'<p class="meta clamp" style="margin:4px 0 0">'+esc(say)+'</p>':'')+
-    '<div class="actions" style="margin:10px 0 0"><a class="btn small wa" target="_blank" rel="noopener" href="'+esc(waUrl(c.phone,''))+'">WhatsApp</a><button class="btn small'+(due?' primary':'')+'" data-act="brdone"'+i+'>✓ Geschrieben</button><button class="btn small" data-act="bizans"'+i+'>Antwort eintragen</button><button class="btn small" data-act="brdate"'+i+'>Termin ändern</button></div></article>'}
+function brCard(c){var z=c.biz,d=brDate(c),t=today(),due=d&&d<=t,i=' data-id="'+c.id+'"',inf=bziTxt(z),say=z.say||String(noteVal(c,'Business')||'').trim();
+  return slRow(c,bizLbl(z.state),d?(d<t?'seit '+dm(d):d===t?'heute':dm(d)):'kein Termin',due,
+    (due?'<p style="margin:0 0 6px;font-size:15px">💬 Komme über einen Vorwand wieder ins Gespräch, erst mal ganz privat.</p>':'')+(inf.length?'<p class="meta" style="margin:0 0 6px">'+inf.map(esc).join(' · ')+'</p>':'')+(say?'<p style="margin:0 0 6px;font-size:15px">💼 '+esc(say)+'</p>':'')+(z.date?'<p class="meta" style="margin:0 0 6px">Gefragt am '+short(z.date)+'</p>':''),
+    '<a class="btn wago2" target="_blank" rel="noopener" href="'+esc(waUrl(c.phone,''))+'">WhatsApp öffnen</a><button type="button" class="btn primary" data-act="brdone"'+i+'>✓ Habe geschrieben</button>',
+    '<button type="button" class="lnk" data-act="bizans"'+i+'>Antwort eintragen</button><button type="button" class="lnk" data-act="brdate"'+i+'>Termin ändern</button>')}
 function openBrDate(id){var c=byId(id);if(!c||!brOn(c))return;openSheet(head('Business: '+esc(first(c.name)))+'<label class="field"><span>Wieder melden am</span><input type="date" id="br_d" value="'+(brDate(c)||today())+'"></label><div class="chips" style="margin:0 0 14px">'+[[1,'In 1 Monat'],[2,'In 2 Monaten'],[3,'In 3 Monaten']].map(function(x){return '<button type="button" class="chip" data-m="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><button type="button" class="btn primary block" id="br_s">Speichern</button>');
   $('#sheet').querySelectorAll('[data-m]').forEach(function(x){x.addEventListener('click',function(){$('#br_d').value=addMonths(today(),+x.dataset.m)})});
   $('#br_s').addEventListener('click',function(){var d=$('#br_d').value;if(!d)return;brSet(c,d);save();closeSheet();render();toast('Erinnerung: '+(d<=today()?'heute':short(d)))})}
@@ -4944,7 +5039,7 @@ function bizNote(o,old,t){if(t===old)return;var cur=noteVal(o,'Business'),op=Str
   var weg=String(old||'').split(' | ').filter(function(p){return p.trim()&&String(t||'').toLowerCase().indexOf(p.trim().toLowerCase())<0});if(weg.length){o.log=o.log||[];o.log.unshift({d:today(),k:'note',t:'Business, vorher eingetragen: '+weg.join(' | ')})}}
 function bizBox(c){var z=c.biz||{},st=z.state||'';
   return '<div class="hr"></div><p class="eyebrow">💼 Business: Interesse?</p>'+bizChips(st)+bziChips(z)+
-    '<label class="field"><span>Zum Business: Was hat die Person gesagt?</span><textarea id="e_bizs" style="min-height:70px" placeholder="z. B. möchte nach dem Urlaub mehr wissen">'+esc(z.say||'')+'</textarea></label>'+askHtml(z)+
+    askHtml(z)+
     '<details class="kx" style="margin:-4px 0 14px"'+(/^ber/.test(st)?' open':'')+'><summary style="cursor:pointer">Datum und weitere Auswahl</summary>'+
     '<label class="field" style="margin-top:10px"><span>Angebot</span><select id="e_biz">'+Object.keys(BIZ).map(function(k){return '<option value="'+k+'"'+(st===k?' selected':'')+'>'+BIZ[k]+'</option>'}).join('')+'</select></label>'+
     '<label class="field"><span>Angeboten am</span><input type="date" id="e_bizd" value="'+esc(z.date||today())+'"></label></details><div class="hr"></div>'}
@@ -4975,6 +5070,28 @@ function openBizAns(cid){var c=byId(cid);if(!c)return;var z=c.biz||{},st=z.state
     var bb=$('#bz_b').value.trim();if(bb!==cellVal0(c,'bem').trim())setNoteVal(c,'bem',bb);
     bizNote(c,old,t);if(st!==o||t!==old||bi.t){c.log=c.log||[];c.log.unshift({d:today(),k:'note',t:'Business: '+[st?bizLbl(st):'',bi.t].filter(Boolean).join(', ')+(t?' – '+t:'')})}
     save();closeSheet();render();toast('Gespeichert, steht auch in der Namensliste'+(aw?'. Nachfragen am '+short(aw):brOn(c)?'. Erinnerung: '+short(brDate(c)):''))})}
+/* Egal wo: Tippen auf einen Namen öffnet immer das ganze Kontaktformular. Pfeil und restliche Zeile klappen wie bisher auf */
+function pnFind(el){
+  if(!el||!el.closest||el.closest('.chip,.btn,.lnk,#nav,[data-act="cell"],input,textarea,select'))return null;
+  if(el.classList.contains('ortn'))el=el.parentElement;
+  if(!/^(B|SPAN|BUTTON|STRONG)$/.test(el.tagName))return null;
+  var tx='',or=el.querySelector('.ortn');if(or)tx=or.textContent;else for(var i=0;i<el.childNodes.length;i++)if(el.childNodes[i].nodeType===3&&el.childNodes[i].nodeValue.trim()){tx=el.childNodes[i].nodeValue;break}
+  tx=tx.replace(/^[^A-Za-zÀ-žА-я0-9@]+/,'').replace(/^Nachfassen: /,'').trim();if(!tx||tx.length>70)return null;var q=nkey(tx);if(!q)return null;
+  var same=S.contacts.filter(function(c){return nkey(c.name)===q}),box=el.closest('[data-id],[data-cid],[data-k]'),ids=[],o=null;
+  if(box){var d=box.dataset;if(d.cid)ids.push(d.cid);if(d.id)ids.push(d.id);if(d.k)ids.push(d.k.slice(1))}
+  ids.forEach(function(id){if(o)return;var c=byId(id);if(c&&nkey(c.name)===q){o={c:c};return}
+    var l=loanById(id)||(S.requests||[]).concat(S.psend||[]).filter(function(x){return x.id===id})[0];
+    if(l&&nkey(loanById(id)?loanName(l):l.name)===q){var k=l.cid&&byId(l.cid)||same[0];o=k?{c:k}:{n:tx,p:l.phone||'',a:l.address||''}}
+    else if(!l)same.forEach(function(k){if(!o&&(k.orders||[]).some(function(y){return y.id===id}))o={c:k}})});
+  return o||(same.length?{c:same[0]}:null)}
+document.addEventListener('click',function(e){var m=document.getElementById('main');if(!m||!m.contains(e.target))return;var o=pnFind(e.target);if(!o&&e.clientX&&e.target.closest&&!e.target.closest('.btn,.lnk,.arrow,.wam,.gb')){var hd=e.target.closest('.hd,.crow,.hrb,.mini'),ns=hd?hd.querySelectorAll('.name,b'):[];for(var i=0;i<ns.length&&!o;i++){var r=document.createRange();r.selectNodeContents(ns[i]);r=r.getBoundingClientRect();if(e.clientX>=r.left-4&&e.clientX<=r.right+6&&e.clientY>=r.top-6&&e.clientY<=r.bottom+6)o=pnFind(ns[i])}}if(!o)return;
+  e.preventDefault();e.stopPropagation();if(o.c){openEdit(o.c.id);return}
+  openEdit(null);$('#e_name').value=o.n;$('#e_phone').value=o.p;$('#e_addr').value=o.a},true);
+(function(){var st=document.createElement('style');st.textContent='#main .hrb:not([data-k^="t"]) span b,#main .obr .t>b,#main .crow .l1 b{width:fit-content;max-width:100%;padding:3px 0}#main .hrb:not([data-k^="t"]) span b,#main .fold .hd .name,#main .obr .t>b{text-decoration:underline;text-decoration-color:rgba(138,42,86,.45);text-decoration-thickness:1px;text-underline-offset:3px}';document.head.appendChild(st)})();
+/* Eigene Bemerkung zu Koffer oder Pröbchen, ohne das, was die App selbst in die Spalte schreibt */
+function bemOwn(c,k){var m=(c.man&&c.man[k])||[];return noteVal(c,NOTE_LABEL[k]).split(' | ').filter(function(p){return p&&m.indexOf(p)<0}).join(' | ')}
+function bemSet(c,k,t){t=String(t||'').replace(/\s*\n+\s*/g,' ').trim();if(t===bemOwn(c,k))return;var m=(c.man&&c.man[k])||[],keep=noteVal(c,NOTE_LABEL[k]).split(' | ').filter(function(p){return p&&m.indexOf(p)>=0});setNoteVal(c,k,keep.concat(t?[t]:[]).join(' | '))}
+function noteRest(c){return (c.note||'').split('\n').filter(function(l){return l.trim()&&RX_LAB.test(l)&&!/^(Koffer|Pröbchen):/i.test(l)}).join('\n')}
 function openEdit(id){
   var c=id?byId(id):{name:'',phone:'',type:'proebchen',vip:false,note:'',next:addDays(today(),1),log:[]};
   if(!c)return;
@@ -4984,13 +5101,19 @@ function openEdit(id){
     '<label class="field"><span>Handynummer für WhatsApp</span><input type="tel" id="e_phone" value="'+esc(c.phone)+'" placeholder="z. B. 0176 1234567"></label>'+
     (S.book&&S.book.length?'<label class="field"><span>Im Adressbuch suchen</span><input type="search" id="e_bs" value="'+(c.phone?'':esc(first(c.name)))+'" placeholder="Name eintippen"></label><div id="e_br" style="margin:-6px 0 14px"></div>':'')+
 '<label class="check" style="margin:0 0 14px;padding:12px;border:1px solid var(--gold-line);border-radius:12px;background:var(--surface)"><input type="checkbox" id="e_pot"'+(cTags(c).indexOf('t')>=0?' checked':'')+'> <span><b>Potenzieller Teampartner</b><br><small>Steht dann im Reiter „Networken“.'+(c.biz&&c.biz.state==='nein'?' Im Moment auf der Nein-Liste.':'')+'</small></span></label>'+
-'<div id="e_wm" style="margin:0 0 14px"></div>'+
 '<label class="field"><span>Geburtstag (optional)</span><input type="text" inputmode="numeric" id="e_bd" value="'+esc(bdFmt(c.bd||''))+'" placeholder="z. B. 24.12. oder 24.12.1985"></label>'+
 '<label class="field"><span>Ort (steht klein hinter dem Namen)</span><input type="text" id="e_ort" value="'+esc(c.ort||'')+'" autocomplete="off" placeholder="'+esc(ortAddr(c.address)||'z. B. Nürnberg')+'"></label>'+
 '<label class="field"><span>Adresse</span><textarea id="e_addr" style="min-height:70px" placeholder="Name, Straße und Hausnummer, PLZ Ort">'+esc(c.address||'')+'</textarea></label>'+(GLS_ON?'<button type="button" class="btn small" data-act="cpaddr" id="e_cpa" style="margin:-4px 0 10px">📋 Adresse kopieren</button> <a class="btn small" href="'+glsApp()+'" style="margin:-4px 0 10px">📱 DHL-App (Play Store / App Store)</a> <a class="btn small" target="_blank" rel="noopener" href="https://www.dhl.de/mobilepaketmarke" style="margin:-4px 0 10px">🌐 DHL-Seite</a>':'')+
     (id?'<div class="field"><span>Bestellungen</span><button type="button" class="btn" data-act="ordopen" data-id="'+c.id+'" style="width:100%">'+((c.orders&&c.orders.length)?c.orders.length+' Bestellung'+(c.orders.length>1?'en':'')+' ansehen / neue eintragen':'＋ Bestellung eintragen')+'</button>'+(c.orders||[]).slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')}).map(function(o){return '<div style="margin-top:8px"><small>'+(KASSE_ON&&o.nr?esc(o.nr)+' · ':'')+short(o.date)+' · '+esc((o.what||'').slice(0,40))+'</small><br>'+payChip(c.id,o.id,'edit')+' <button type="button" class="btn small" data-act="ordedit" data-id="'+c.id+'" data-o="'+o.id+'">Ändern</button></div>'}).join('')+'</div>':'')+(id?kofferBlock(c):'')+bizBox(c)+
-    (id?'<div class="field"><span>Koffer</span><button type="button" class="btn" data-act="ekoffer" data-id="'+c.id+'" style="width:100%">🧳 Koffer für diese Person eintragen</button></div>':'')+
-    (id?'':'<div style="margin:0 0 14px">'+kaPick(null,1)+'<div id="e_kw" hidden><p class="eyebrow">Wie bekommt die Person den Koffer?</p><div class="chips" id="e_kway"><button type="button" class="chip" data-w="hand">Persönlich vorbeibringen</button><button type="button" class="chip" data-w="post">Koffer verschicken</button></div></div></div>')+
+    (id?koField(c):'')+
+    ('<div style="margin:0 0 14px">'+(id&&koHad(c).length?kaPick(null,1).replace('Möchte die Person einen Koffer?','Möchte die Person noch einen Koffer?'):kaPick(null,1))+'<div id="e_kw" hidden><p class="eyebrow">Wie bekommt die Person den Koffer?</p><div class="chips" id="e_kway"><button type="button" class="chip" data-w="hand">Persönlich vorbeibringen</button><button type="button" class="chip" data-w="post">Koffer verschicken</button></div></div></div>')+
+    '<label class="check" style="margin:0 0 14px;padding:12px;border:1px solid var(--gold-line);border-radius:12px;background:var(--surface)"><input type="checkbox" class="e_mk" data-m="po"'+(c.mk&&c.mk.po?' checked':'')+'> <span><b>🧴 Pröbchen angeboten</b><br><small>Steht dann in der Namensliste bei „Pröbchen“.</small></span></label>'+
+    '<div id="e_wm" style="margin:0 0 14px"></div>'+
+    '<div style="margin:0 0 14px;padding:12px 12px 2px;border:1px solid var(--gold-line);border-radius:12px;background:var(--surface)"><p class="eyebrow" style="margin-top:0">📝 Bemerkungen (stehen in der Namensliste)</p>'+
+    '<label class="field"><span>Bemerkung privat</span><textarea id="e_bem" style="min-height:70px" placeholder="kommt in die Spalte „Bemerkung“">'+esc(cellVal0(c,'bem'))+'</textarea></label>'+
+    '<label class="field"><span>Bemerkung Business</span><textarea id="e_bizs" style="min-height:52px" placeholder="kommt in die Spalte „Business“">'+esc((c.biz&&c.biz.say)||'')+'</textarea></label>'+
+    '<label class="field"><span>Bemerkung zu Koffer</span><textarea id="e_bkof" style="min-height:52px" placeholder="kommt in die Spalte „Koffer“">'+esc(bemOwn(c,'koffer'))+'</textarea></label>'+
+    '<label class="field"><span>Bemerkung zu Pröbchen</span><textarea id="e_bpro" style="min-height:52px" placeholder="kommt in die Spalte „Pröbchen“">'+esc(bemOwn(c,'pro'))+'</textarea></label></div>'+
     '<div class="field"><span>Name in der Namensliste farbig markieren</span><div id="e_mkn" data-v="'+mkHex(c.mk&&c.mk.n)+'">'+mkRow(c.mk&&c.mk.n)+'</div></div>'+
     '<div class="field"><span>Markieren (Farbe in der Kontakte-Liste)</span>'+[['k','Chogan-Kundin'],['f','Hatte einen Koffer'],['p','Hat Pröbchen bekommen'],['pf','Pröbchen angeboten fürs Folgen']].map(function(m){return '<label class="check" style="margin:0 0 6px"><input type="checkbox" class="e_mk" data-m="'+m[0]+'"'+((c.mk&&c.mk[m[0]])?' checked':'')+'> '+m[1]+'</label>'}).join('')+'</div>'+
     '<label class="field"><span>Art</span><select id="e_type">'+Object.keys(TYPES).map(function(k){return '<option value="'+k+'"'+(c.type===k?' selected':'')+'>'+TYPES[k]+'</option>'}).join('')+'</select></label>'+
@@ -5000,16 +5123,16 @@ function openEdit(id){
     '<label class="field"><span>Facebook-Name</span><input type="text" id="e_fb" value="'+esc(c.fb||'')+'"></label>'+
     '<label class="field"><span>VIP-Gruppe</span><select id="e_vipst"><option value="">Noch nicht gefragt</option><option value="in"'+(c.vip?' selected':'')+'>In der VIP-Gruppe</option><option value="no"'+(c.vipNo?' selected':'')+'>Möchte nicht (wird ausgegrenzt)</option></select></label>'+
     '<label class="field"><span>Koffer schon gehabt?</span><input type="text" id="e_khad" value="'+esc(c.kHad||'')+'" placeholder="z. B. ausgeliehen Okt 25 (leer = nein)"></label>'+
-    (id&&!(c.probes&&c.probes.length)&&c.type!=='proebchen'?'<button type="button" class="btn small" id="e_pshow" style="margin-bottom:14px">＋ Pröbchen eintragen</button><div id="e_pbox" hidden>':'<div id="e_pbox">')+
+    '<div id="e_pbox">'+
     '<div class="hr"></div><p class="eyebrow">Pröbchen</p><div id="e_pl"></div>'+
     '<label class="field"><span>Welches Pröbchen?</span><input type="text" id="e_psort" placeholder="Sorte oder Name"></label>'+
     '<label class="field"><span>Verschickt am</span><input type="date" id="e_pdate" value="'+today()+'"></label>'+
     '<button type="button" class="btn small" id="e_padd" style="margin-bottom:14px">+ Pröbchen eintragen</button></div>'+
     '<div class="hr"></div>'+
     '<label class="field"><span>Nächstes Nachfassen</span><input type="date" id="e_next" value="'+esc(c.next||'')+'"></label>'+
-    '<label class="field"><span>Notiz</span><textarea id="e_note">'+esc(c.note)+'</textarea></label>'+
+    (noteRest(c)?'<label class="field"><span>Weitere Einträge aus der Namensliste</span><textarea id="e_note">'+esc(noteRest(c))+'</textarea></label>':'<textarea id="e_note" hidden></textarea>')+
     '<div class="actions" style="margin:0"><button class="btn primary" id="e_save">Speichern</button>'+
-    '</div>'+
+    '</div>'+(id?'<button type="button" class="btn danger block" id="e_del" style="margin-top:22px">🗑️ Kontakt für immer löschen</button>':'')+
     (id&&c.log.length?'<div class="hr"></div><p class="eyebrow">Verlauf</p><ul class="log">'+c.log.slice(0,8).map(function(l){return '<li><b>'+short(l.d)+'</b> '+esc(l.t)+'</li>'}).join('')+'</ul>':''));
   var psh=$('#e_pshow');if(psh)psh.addEventListener('click',function(){$('#e_pbox').hidden=false;psh.remove()});
   (function(){
@@ -5047,7 +5170,7 @@ function openEdit(id){
   }
   drawProbes();bizBind(c.biz);retBind($('#sheet'));
   ewBind(c,id);
-  var kWay='';if(!id){kaBind(function(v){$('#e_kw').hidden=v==='-'});$('#e_kway').addEventListener('click',function(e){var b=e.target.closest('button[data-w]');if(!b)return;kWay=kWay===b.dataset.w?'':b.dataset.w;Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x.dataset.w===kWay)})})}
+  var kWay='';{kaBind(function(v){$('#e_kw').hidden=v==='-'});$('#e_kway').addEventListener('click',function(e){var b=e.target.closest('button[data-w]');if(!b)return;kWay=kWay===b.dataset.w?'':b.dataset.w;Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x.dataset.w===kWay)})})}
   $('#e_pl').addEventListener('click',function(e){var b=e.target.closest('button[data-i]');if(!b)return;
     if(b.dataset.e){var pi=+b.dataset.i,row=b.closest('.mini');row.innerHTML='<input type="text" autocomplete="off" aria-label="Nummern" style="flex:1;min-width:0" value="'+esc(probes[pi].sort||'')+'">';var inp=row.querySelector('input');inp.focus();inp.addEventListener('input',function(){probes[pi].sort=inp.value.trim()});return}
     probes.splice(+b.dataset.i,1);drawProbes()});
@@ -5071,10 +5194,10 @@ function openEdit(id){
     if(pot){if((bs==='nein'||bs==='bermir')&&oldBiz===bs)bs='';if(bs!=='nein'&&bs!=='bermir')o.mk.t=1}
     else if(wasPot){if(bs===oldBiz&&bs!=='nein'&&bs!=='bermir')bs='';if(o.type==='interessent')o.type='kontakt'}
     var ob=o.biz||{};o.biz=bs?{state:bs,date:bd}:{state:'',date:''};['say','re','steps','view','viewSet','why','warm','rd','rdK','ask'].forEach(function(k){if(ob[k])o.biz[k]=ob[k]});var bi=bziRead(o.biz);askRead(o.biz);if(bs==='nein'||bs==='bermir')delete o.biz.ask;if(ob.never&&bs==='nein')o.biz.never=1;
-    o.next=$('#e_next').value||null;o.note=$('#e_note').value.trim();o.address=$('#e_addr').value.trim();o.ort=$('#e_ort').value.trim();
+    o.next=$('#e_next').value||null;(function(){var kp=(o.note||'').split('\n').filter(function(l){return /^(Koffer|Pröbchen):/i.test(l)}),ls=$('#e_note').value.split('\n').filter(function(l){return l.trim()}),fr=ls.filter(function(l){return !RX_LAB.test(l)}),b=$('#e_bem').value.trim();o.note=ls.filter(function(l){return RX_LAB.test(l)}).concat(kp).join('\n');setNoteVal(o,'bem',[b].concat(fr).filter(Boolean).join(' · '));bemSet(o,'koffer',$('#e_bkof').value);bemSet(o,'pro',$('#e_bpro').value)})();o.address=$('#e_addr').value.trim();o.ort=$('#e_ort').value.trim();
     var bsT=$('#e_bizs').value.trim(),bsO=ob.say||'';if(bsT)o.biz.say=bsT;else delete o.biz.say;bizNote(o,bsO,bsT);
     if(bs!==oldBiz||bsT!==bsO||bi.t)o.log.unshift({d:today(),k:'note',t:'Business: '+[bs?bizLbl(bs):'',bi.t].filter(Boolean).join(', ')+(bsT?' – '+bsT:'')});
-    if(o.next!==oldNext)o.why='';
+    if(o.next!==oldNext){o.why='';if(id)o.nxOwn=o.next}
     var msg='Gespeichert';
     if(!id||o.next===oldNext){
       if(newProbe){var pd=addDays(newProbe,probeDays());if(!o.next||o.next>pd){o.next=pd;o.why='Pröbchen-Follow-up';msg='Gespeichert. Follow-up: '+short(pd)}}
@@ -5082,15 +5205,17 @@ function openEdit(id){
     }
     if((bs==='ja'||bs==='vielleicht')&&o.why==='Business nachfragen'){o.next=null;o.why=''}
     if(brOn(o)&&(bs!==oldBiz||bd!==oldBizD)&&brDate(o))msg='Gespeichert. Business-Erinnerung: '+short(brDate(o));
-    if(!id){if(ewNew&&ewNew.warm){o.warm=ewNew.warm;o.priv=false}S.contacts.push(o);
-      if($('#ka_p').dataset.v!=='-'){var kq={id:uid(),name:o.name,cid:o.id,phone:o.phone,address:o.address,date:today(),note:'',way:kWay,contract:null};kaRead(kq);if(o.type==='proebchen'&&!probes.length)o.type='kontakt';S.requests.push(kq);kaGo(kq,'req');msg='Gespeichert. Steht jetzt bei den Anfragen: '+kaName(kq)}}
+    if(!id){if(ewNew&&ewNew.warm){o.warm=ewNew.warm;o.priv=false}S.contacts.push(o)}
+    {if($('#ka_p').dataset.v!=='-'){var kq={id:uid(),name:o.name,cid:o.id,phone:o.phone,address:o.address,date:today(),note:'',way:kWay,contract:null};kaRead(kq);if(o.type==='proebchen'&&!probes.length)o.type='kontakt';S.requests.push(kq);kaGo(kq,'req');msg='Gespeichert. Steht jetzt bei den Anfragen: '+kaName(kq)}}
     save();closeSheet();render();toast(msg);
   });
   if(id&&$('#e_del'))$('#e_del').addEventListener('click',function(){
     var b=this;
-    if(b.dataset.sure){S.contacts=S.contacts.filter(function(x){return x.id!==id});save();closeSheet();render();toast('Kontakt gelöscht')}
-    else{b.dataset.sure='1';b.textContent='Wirklich löschen?'}
-  });
+    if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich für immer löschen? Nochmal tippen';b.style.background='#B3261E';b.style.color='#fff';setTimeout(function(){if(b.isConnected){delete b.dataset.sure;b.textContent='🗑️ Kontakt für immer löschen';b.style.background='';b.style.color=''}},6000);return}
+    var k=nkey(c.name),solo=S.contacts.filter(function(x){return nkey(x.name)===k}).length===1,his=function(x){return x.cid?x.cid===id:solo&&nkey(x.name||'')===k};
+    S.requests=(S.requests||[]).filter(function(x){return !his(x)});S.psend=(S.psend||[]).filter(function(x){return !his(x)});
+    (S.loans||[]).forEach(function(l){if(l.cid===id){l.name=l.name||c.name;l.cid=null}});
+    S.contacts=S.contacts.filter(function(x){return x.id!==id});save();closeSheet();render();toast('Kontakt gelöscht')});
 }
 
 function openTpl(id,pre){
@@ -5538,7 +5663,7 @@ function bkCompare(o){
   r.ov=ov;r.nw=nw;r.o=o;return r}
 function bkApply(r){
   var n=0,add=function(c,k,v){if(k==='biz'&&/^(Interesse|Vielleicht|Potenzieller)/.test(v)&&!v.replace(/^(Interesse|Vielleicht|Potenzieller Teampartner)\S*( \S+ \d\d\.\d\d\.)?/,'').trim())return;if(impAdd(c,k,v))n++};
-  r.dup.forEach(function(d){if(!d.on)return;['kat','bem','pro','koffer','best','biz','bizinfo','nach','vip','bera','phone'].forEach(function(k){bkParts(k,cellVal(d.n,k)).forEach(function(v){if(v)add(d.c,k,v)})});
+  r.dup.forEach(function(d){if(!d.on)return;['kat','bem','pro','koffer','best','biz','bizinfo','nach','vip','bera','phone'].forEach(function(k){bkParts(k,cellVal(d.n,k)).forEach(function(v){if(v&&v!=='Wird gerade aufgewärmt')add(d.c,k,v)})});
     if(d.n.mk)Object.keys(d.n.mk).forEach(function(k){d.c.mk=d.c.mk||{};if(!d.c.mk[k])d.c.mk[k]=d.n.mk[k]});if(d.n.row&&!d.c.row)d.c.row=d.n.row;
     (S.loans||[]).concat(S.requests||[]).forEach(function(l){if(l.cid===d.n.id)l.cid=d.c.id});
     ['orders','probes','tests','log'].forEach(function(k){if(d.n[k]&&d.n[k].length)d.c[k]=(d.c[k]||[]).concat(d.n[k].filter(function(p){return !p.fromList}))});
@@ -6256,6 +6381,8 @@ document.addEventListener('click',function(e){
   else if(a==='wmnew'){openWarm(null)}
   else if(a==='wmed'){openWarm(id)}
   else if(a==='wmdone'){wmDone(id)}
+  else if(a==='snz')openSnz(b.dataset.k,b.dataset.n)
+  else if(a==='wmopen'){wmO=wmO===id?'':id;var wq0=$('#nk_l');if(wq0&&tab==='nwk')fillNwk();else render()}
   else if(a==='wmlater'){var wc=byId(id);if(wc&&wc.warm){wc.warm.next=addDays(today(),1);save();render();toast('Erinnerung kommt morgen wieder')}}
   else if(a==='nwkmsg'){openNwkMsg()}
   else if(a==='nwkno'){openNwk(id,'nein')}
